@@ -46,7 +46,7 @@
     "type": "open-source LLM trading agent",
     "licence_repo": "https://github.com/qrak/LLM_trader",
     "started": "2025-12-21",
-    "commits": 687,
+    "commits": 689,
     "runtime": "Python 3.13",
     "live_dashboard": "https://semanticsignal.qrak.org",
     "capabilities": [
@@ -91,8 +91,8 @@
       "BlockRun (only in the all chain)"
     ],
     "tests": {
-      "collected": 2923,
-      "passing": 2923,
+      "collected": 2929,
+      "passing": 2929,
       "skipped": 0,
       "failing": 0,
       "command": "python -m pytest tests -q",
