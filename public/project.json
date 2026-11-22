@@ -51,6 +51,8 @@
     "live_dashboard": "https://semanticsignal.qrak.org",
     "capabilities": [
       "text-only model input: the indicator stack, price action and deterministic pattern list go into the prompt; the 1920x1080 chart is rendered for the dashboard and Discord only (a 16-cycle ablation on 2026-11-22 showed it changed the signal no more than sending the same prompt twice)",
+      "raw OHLCV in the prompt: the last 183 closed candles of the analysis frame, 1d and 1w as CSV; an 8-cycle reading test scored 47% of fields without them and 92% with them (0/8 -> 8/8 on the 180-day high)",
+      "swing structure as text: higher highs/lows, lower highs/lows, break of structure, double top/bottom; candlestick patterns were measured on 8,108 BTC 4h candles and none survived a Bonferroni-corrected forward-return test, so none are in the prompt",
       "vector memory: closed trades embedded with BAAI/bge-base-en-v1.5 (768 dimensions) into ChromaDB; 3 nearest past trades plus 20-trade statistics, 5 recent rejections and 3 learned rules are retrieved before each decision",
       "reflection engine: writes natural-language trading rules from past results, tagged anti_pattern / corrective / best practice; a loss rule needs five losses, a win rate below the closed-trade baseline and a one-sided exact binomial test (alpha 0.05) before it can be tagged anti_pattern, and it always states its sample size and that baseline",
       "expected-value framework in the prompt: fees, the position cap and expectancy read from the bot's own closed trades go into every prompt; the deterministic checks are the symbol whitelist and the position-size cap, and the entry R/R floor is learned from expectancy (min_rr_entry = 0.0)",
@@ -76,7 +78,8 @@
       "order_book_levels": 50,
       "news_articles_in_prompt": 5,
       "recent_trades_fetched": 500,
-      "chart_rendered_for": "dashboard and Discord only"
+      "chart_rendered_for": "dashboard and Discord only",
+      "ohlcv_rows_in_prompt": 183
     },
     "llm_providers": [
       "Command Code (active provider in the public deployment: deepseek/deepseek-v4.1-flash)",
@@ -88,13 +91,13 @@
       "BlockRun (only in the all chain)"
     ],
     "tests": {
-      "collected": 2894,
-      "passing": 2894,
+      "collected": 2915,
+      "passing": 2915,
       "skipped": 0,
       "failing": 0,
       "command": "python -m pytest tests -q",
       "measured": "2026-11-22",
-      "duration_seconds": 142,
+      "duration_seconds": 141,
       "failure_note": "none"
     },
     "status": {
