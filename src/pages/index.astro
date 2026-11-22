@@ -7,16 +7,17 @@ const SUITE_SECONDS = claims.tests.suite_seconds;
 ---
 
 <Layout
-	title="Semantic Signal — an LLM trading agent that reads charts | qrak.org"
-	description="Open-source LLM trading agent: 1920×1080 chart vision, 768D memory of closed-trade experiences, deterministic risk checks. Simulated capital by default."
+	title="Semantic Signal — an LLM trading agent that reads the market as numbers | qrak.org"
+	description="Open-source LLM trading agent: a text-only market prompt, 768D memory of closed-trade experiences, deterministic risk checks. Simulated capital by default."
 >
 	<section class="hero">
 		<div class="badge">Open source • Python 3.13 • simulated capital by default</div>
-		<h1>An LLM trading agent that reads candlestick charts and keeps memory of its closed trades.</h1>
+		<h1>An LLM trading agent that reads the market as numbers and keeps memory of its closed trades.</h1>
 		<p class="hero-sub">
-			Once per closed candle (4h on the public deployment) it renders a 1920×1080 chart, sends it to a
-			multimodal model with the numeric indicator stack, the news context and its trade memory, then checks the answer
-			with deterministic rules before a paper trade is booked.
+			Once per closed candle (4h on the public deployment) it sends the numeric indicator stack, the price
+			action, the news context and its trade memory to a text model, then checks the answer with
+			deterministic rules before a paper trade is booked. The chart is rendered for the dashboard and
+			Discord only — the model never receives an image.
 		</p>
 		<div class="cta-buttons">
 			<a href="/results/" class="btn btn-primary">Results</a>
@@ -29,17 +30,18 @@ const SUITE_SECONDS = claims.tests.suite_seconds;
 			<div><dt>trading</dt><dd>simulated capital (paper)</dd></div>
 			<div><dt>executor</dt><dd>exchange testnet, no real funds</dd></div>
 			<div><dt>tests</dt><dd>{TESTS_TOTAL}, ~{SUITE_SECONDS} s full suite, ruff and pyright clean</dd></div>
-			<div><dt>providers</dt><dd>OpenCode Go (live, deepseek-v4.1-flash), DeepSeek, Google, OpenRouter, LM Studio</dd></div>
+			<div><dt>providers</dt><dd>Command Code (live, deepseek/deepseek-v4.1-flash), OpenCode Go, DeepSeek, Google, OpenRouter, LM Studio</dd></div>
 		</dl>
 	</section>
 
 	<section class="features-grid">
 		<div class="card">
-			<div class="card-tag">chart_vision</div>
-			<h3>Chart images, not only indicator values</h3>
-			<p>A 1920×1080 Plotly candlestick chart with SMA, RSI, CMF and OBV panels goes to the model with the
-			numeric stack. Trend strength and pattern quality claims are checked against computed values;
-			the model's reading of the picture itself is not verified.</p>
+			<div class="card-tag">text_only</div>
+			<h3>Numbers, not pictures</h3>
+			<p>The model reads the indicator stack, the price action and the deterministic pattern list. A
+			16-cycle ablation on 2026-11-22 showed the chart image changed the signal no more than sending the
+			same prompt twice, so the image was dropped from the request. Trend strength and pattern quality
+			claims are still checked against computed values.</p>
 		</div>
 
 		<div class="card">
@@ -78,9 +80,9 @@ const SUITE_SECONDS = claims.tests.suite_seconds;
 	<section class="articles-section">
 		<h2>Articles</h2>
 		<div class="articles-grid">
-			<a href="/articles/chart-vision/" class="article-card">
-				<h3>How the bot reads charts</h3>
-				<p>How the chart is rendered and what the model is asked to see.</p>
+			<a href="/articles/analysis-cycle/" class="article-card">
+				<h3>One analysis cycle, step by step</h3>
+				<p>Market data, indicators, the prompt, the model call and the checks that run after it.</p>
 			</a>
 			<a href="/articles/vector-memory/" class="article-card">
 				<h3>Vector memory</h3>
@@ -96,7 +98,7 @@ const SUITE_SECONDS = claims.tests.suite_seconds;
 	<section class="verify">
 		<h2>Sources</h2>
 		<p>Every number on this page comes from a file in the repository:</p>
-		<pre><code>chart image 1920x1080    src/analyzer/pattern_engine/chart_generator.py
+		<pre><code>chart 1920x1080 (humans) src/analyzer/pattern_engine/chart_generator.py
 market data, 50 lvls     src/analyzer/data_fetcher.py (limit=50)
 trade memory 768D        src/trading/vector_memory.py (BAAI/bge-base-en-v1.5)
 risk limits, pre-entry   src/trading/position_management.py

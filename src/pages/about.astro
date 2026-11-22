@@ -20,7 +20,7 @@ const CLAIMS_TESTS = claims.tests.collected.toLocaleString('en-US');
 
 	<section class="section">
 		<h2>The project</h2>
-		<p>An open-source LLM trading agent: it reads candlestick charts as images, keeps memory of closed trades, and applies deterministic risk limits before a decision is booked. Capital is simulated.</p>
+		<p>An open-source LLM trading agent: it reads the market as numbers, keeps memory of closed trades, and applies deterministic risk limits before a decision is booked. Capital is simulated. The chart is rendered for the dashboard and Discord only; the model never receives an image.</p>
 		<p>The executor — the separate service that places orders — runs against an exchange testnet. That path stays on testnet until it has been verified, and the site says so.</p>
 		<p>History: <a href="/story/">the full development history</a>. Numbers: <a href="/results/">the results page</a>.</p>
 	</section>

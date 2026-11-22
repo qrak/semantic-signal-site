@@ -20,7 +20,7 @@ const ORDER = [
 	['results/index.html', 'https://qrak.org/results/', 'Results — the paper-trading ledger'],
 	['story/index.html', 'https://qrak.org/story/', 'The full development story & technology'],
 	['articles/index.html', 'https://qrak.org/articles/', 'Articles'],
-	['articles/chart-vision/index.html', 'https://qrak.org/articles/chart-vision/', 'How the bot reads charts'],
+	['articles/analysis-cycle/index.html', 'https://qrak.org/articles/analysis-cycle/', 'One analysis cycle, step by step'],
 	['articles/vector-memory/index.html', 'https://qrak.org/articles/vector-memory/', 'Vector memory'],
 	['articles/executor-separation/index.html', 'https://qrak.org/articles/executor-separation/', 'From paper to a live executor'],
 	['articles/measurement/index.html', 'https://qrak.org/articles/measurement/', 'Where the numbers come from'],

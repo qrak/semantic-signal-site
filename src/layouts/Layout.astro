@@ -6,7 +6,7 @@ interface Props {
 	description?: string;
 }
 
-const { title, description = "Semantic Signal LLM Trader — Autonomous AI Trading Agent with Chart Vision, 768D Vector Memory, and Risk Governance" } = Astro.props;
+const { title, description = "Semantic Signal LLM Trader — Autonomous AI Trading Agent with a Text-Only Market Prompt, 768D Vector Memory, and Risk Governance" } = Astro.props;
 
 // Canonical URL: Cloudflare Pages serves directory builds with a trailing slash
 // (a request to /story redirects to /story/), so point the canonical at the
@@ -24,7 +24,7 @@ const jsonLd = {
 			name: "Semantic Signal LLM Trader",
 			url: "https://qrak.org/",
 			description:
-				"Open-source AI trading agent with multimodal chart vision, 768D vector trade memory, and deterministic risk gates. Built by @qrak.",
+				"Open-source AI trading agent with a text-only market prompt, 768D vector trade memory, and deterministic risk gates. Built by @qrak.",
 			inLanguage: "en",
 			author: {
 				"@type": "Person",
@@ -41,7 +41,7 @@ const jsonLd = {
 			"@type": "SoftwareSourceCode",
 			name: "Semantic Signal (LLM_trader)",
 			description:
-				"Open-source LLM trading agent: 1920×1080 chart vision, 768D semantic memory of closed-trade experiences, deterministic risk limits, and a separate CCXT executor service. Trades simulated capital by default.",
+				"Open-source LLM trading agent: a text-only market prompt, 768D semantic memory of closed-trade experiences, deterministic risk limits, and a separate CCXT executor service. Trades simulated capital by default.",
 			codeRepository: "https://github.com/qrak/LLM_trader",
 			programmingLanguage: ["Python", "TypeScript"],
 			runtimePlatform: "Python 3.13",
@@ -49,7 +49,7 @@ const jsonLd = {
 			author: { "@type": "Person", name: "@qrak", url: "https://qrak.org/about/" },
 			keywords: [
 				"LLM trading bot",
-				"multimodal chart analysis",
+				"LLM trading agent",
 				"vector memory",
 				"ChromaDB",
 				"Numba",

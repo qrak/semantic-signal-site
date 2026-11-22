@@ -13,13 +13,13 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 
 <Layout
 	title="The Full Story & Technology — Semantic Signal"
-	description="The complete engineering history of an open-source, vision-capable LLM crypto bot: real commit dates, the indicator engine, deterministic risk limits, and a status report. Trades simulated capital by default."
+	description="The complete engineering history of an open-source LLM crypto bot: real commit dates, the indicator engine, deterministic risk limits, and a status report. Trades simulated capital by default."
 >
 	<article class="article-container">
 		<header class="article-header">
 			<div class="meta">Published July 2026 · last updated {MEASURED} · by @qrak</div>
-			<h1>A trading bot that reads charts, keeps a memory of its trades, and learns from the closed ones</h1>
-			<p class="subtitle">The engineering history of an open-source, vision-capable crypto bot — first commit 21 December 2025.</p>
+			<h1>A trading bot that reads the market, keeps a memory of its trades, and learns from the closed ones</h1>
+			<p class="subtitle">The engineering history of an open-source LLM crypto bot — first commit 21 December 2025.</p>
 		</header>
 
 		<hr class="divider" />
@@ -115,8 +115,9 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 </code></pre>
 			<p class="caption">src/indicators/trend/trend_indicators.py — trimmed at the loop; the full function is in the repo. No docstrings: this project keeps prose out of the code and in these pages.</p>
 
-			<h3>Chart vision</h3>
-			<p>Plotly renders a <strong>1920×1080</strong> candlestick chart (SMA, RSI, CMF, OBV, swing annotations) to PNG and it is sent to a multimodal model alongside the numeric stack. Images arrive from an export pipeline that hangs often enough that the code carries timeouts and exponential-backoff retries around it — <code>src/analyzer/pattern_engine/chart_generator.py</code>.</p>
+			<h3>Chart vision, and its removal</h3>
+			<p>Plotly renders a <strong>1920×1080</strong> candlestick chart (SMA, RSI, CMF, OBV, swing annotations) to PNG. From January 2026 that image went to the model alongside the numeric stack; images arrive from an export pipeline that hangs often enough that the code carries timeouts and exponential-backoff retries around it — <code>src/analyzer/pattern_engine/chart_generator.py</code>.</p>
+			<p><strong>On 22 November 2026 the image was removed from the model input.</strong> A 16-cycle, four-arm ablation replayed the logged cycle prompts text-only twice and with the chart: the same prompt sent twice changed the signal in 5 of 16 cycles, adding the chart changed it in 3 (old render) and 5 (current render), with a smaller mean confidence gap than the repeat. An 8-point reading test showed the model does read the image accurately — 91% of fields, last price to the cent — so the image was redundant rather than unreadable. The chart is still rendered for the dashboard and Discord, as its own task started before the model call and awaited after it, so its ~12 s overlaps the inference.</p>
 
 			<h3>The Surprise Ratio</h3>
 			<p>A support break that won because of a random news spike should not become a rule. Every closed trade gets a surprise score:</p>

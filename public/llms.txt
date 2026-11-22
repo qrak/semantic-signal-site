@@ -1,9 +1,10 @@
 # Semantic Signal — qrak.org
 
-> An open-source LLM trading agent maintained by @qrak. Once per closed candle it renders a
-> 1920×1080 candlestick chart for a multimodal model, keeps a 768-dimensional vector memory of its own
-> closed trades, and runs deterministic checks (symbol guard, position-size cap, validated stop/target
-> levels) between the model's output and any paper trade.
+> An open-source LLM trading agent maintained by @qrak. Once per closed candle it sends a text prompt
+> (indicator stack, price action, pattern list, news, memory) to a model, keeps a 768-dimensional vector
+> memory of its own closed trades, and runs deterministic checks (symbol guard, position-size cap,
+> validated stop/target levels) between the model's output and any paper trade. The chart is rendered
+> for the dashboard and Discord only; the model never receives an image.
 > It trades simulated capital by default; a separate executor service runs
 > against an exchange testnet. Profitability is unproven and the site says so.
 
@@ -13,7 +14,7 @@ Key facts, all verifiable in the repository:
 - Test suite: the count of the last measured run is in [project.json](https://qrak.org/project.json); `python -m pytest tests -q` runs it
 - 65 Numba-compiled indicator functions in `src/indicators/` (107 across `src/`)
 - Data per cycle: 999 candles, 50-level order book, funding rate, 24h volume, 500 recent trades
-- Chart image sent to the model: 1920×1080 PNG (Plotly + Kaleido); chart export can fail, and the cycle then continues text-only
+- Model input: text only. The 1920×1080 chart is rendered for the dashboard and Discord; a 16-cycle ablation on 2026-11-22 showed it changed the signal no more than sending the same prompt twice
 - Vector memory: ChromaDB with `BAAI/bge-base-en-v1.5` embeddings (768 dimensions)
 - Retrieval before each decision: 3 nearest past trades, win rate over the 20 nearest, up to 5 recent blocked trades, up to 3 learned rules (matching the regime), up to 5 post-mortems
 - Entry gate: an R/R floor that is 0.0 by default (`min_rr_entry`) and can only be raised by the brain's learned threshold; the EV rule is written into the prompt, computed from the bot's own closed trades
@@ -25,7 +26,7 @@ Key facts, all verifiable in the repository:
 - [Home](https://qrak.org/): what the system is, the honest status of the live path, and where every number comes from
 - [Full story & technology](https://qrak.org/story/): the development history with real commit dates, the mathematics of the gates, an honest status section, and an errata list of claims this site used to make
 - [Articles](https://qrak.org/articles/): technical notes
-- [One analysis cycle, step by step](https://qrak.org/articles/chart-vision/): market data, indicators, the chart image, the model call, and the checks that run outside the prompt
+- [One analysis cycle, step by step](https://qrak.org/articles/analysis-cycle/): market data, indicators, the text prompt, the model call, and the checks that run outside it
 - [Trade memory](https://qrak.org/articles/vector-memory/): what is stored, what is retrieved before each decision, and why a dozen trades still count as anecdotes
 - [Order execution as a separate service](https://qrak.org/articles/executor-separation/): the seven pre-execution checks, the verdict journal, and what is still missing before real capital
 - [Where the numbers come from](https://qrak.org/articles/measurement/): the paper ledger, inference cost and the buy-and-hold comparison, with the gaps that keep them from being evidence

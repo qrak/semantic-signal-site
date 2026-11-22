@@ -34,7 +34,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 			<li><strong>Order type</strong> — with market entries configured, limit orders are refused rather than quietly resized;</li>
 			<li><strong>Maximum position notional</strong> — <code>quantity × entry price</code> has to fit the USDC limit, re-priced from the exchange when the decision arrives without a price.</li>
 		</ol>
-		<p>On the engine side the same decision already passed the configured-symbol guard, the position-size cap and the entry R/R policy (<a href="/articles/chart-vision/">described in the cycle article</a>). A spot SELL is capped to what is actually held, so a short cannot be created by accident. If any check cannot decide safely, the system fails closed: no order, no exception path around it.</p>
+		<p>On the engine side the same decision already passed the configured-symbol guard, the position-size cap and the entry R/R policy (<a href="/articles/analysis-cycle/">described in the cycle article</a>). A spot SELL is capped to what is actually held, so a short cannot be created by accident. If any check cannot decide safely, the system fails closed: no order, no exception path around it.</p>
 	</section>
 
 	<section class="section">
