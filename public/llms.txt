@@ -14,7 +14,7 @@ Key facts, all verifiable in the repository:
 - Test suite: the count of the last measured run is in [project.json](https://qrak.org/project.json); `python -m pytest tests -q` runs it
 - 65 Numba-compiled indicator functions in `src/indicators/` (107 across `src/`)
 - Data per cycle: 999 candles, 50-level order book, funding rate, 24h volume, 500 recent trades
-- Model input: text only, including the last 183 closed candles of the analysis frame, 1d and 1w as a CSV block (an 8-cycle reading test: 47% of fields without them, 92% with them, 0/8 -> 8/8 on the 180-day high). The 1920×1080 chart is rendered for the dashboard and Discord; a 16-cycle ablation on 2026-11-22 showed it changed the signal no more than sending the same prompt twice
+- Model input: text only, including the last 183 closed candles of the analysis frame, 1d and 1w as a CSV block (an 8-cycle reading test: 47% of fields without them, 92% with them, 0/8 -> 8/8 on the 180-day high — a reading test, not a decision test; a 13-cycle ablation found no change beyond noise). The 1920×1080 chart is rendered for the dashboard and Discord; a 16-cycle ablation on 2026-11-22 showed it changed the signal no more than sending the same prompt twice
 - Vector memory: ChromaDB with `BAAI/bge-base-en-v1.5` embeddings (768 dimensions)
 - Retrieval before each decision: 3 nearest past trades, win rate over the 20 nearest, up to 5 recent blocked trades, up to 3 learned rules (matching the regime), up to 5 post-mortems
 - Entry gate: an R/R floor that is 0.0 by default (`min_rr_entry`) and can only be raised by the brain's learned threshold; the EV rule is written into the prompt, computed from the bot's own closed trades
