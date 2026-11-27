@@ -60,6 +60,12 @@ const TRADES = ledger.trades.map((trade) => [
 	trade.pnl_pct === null ? '—' : pct(Number(trade.pnl_pct)),
 	trade.reason,
 ]);
+
+const MISSING_POST_MORTEMS = ledger.closed_trades - TRADES.length;
+const ROWS_NOTE =
+	MISSING_POST_MORTEMS === 0
+		? ' — every closed trade has a row.'
+		: `: ${MISSING_POST_MORTEMS} of them were closed without a post-mortem row, so the ledger counts them and this table does not.`;
 ---
 
 <ArticleLayout
@@ -110,7 +116,8 @@ const TRADES = ledger.trades.map((trade) => [
 	<section class="section">
 		<h2>Closed trades</h2>
 		<p>
-			One row per post-mortem the bot wrote. {TRADES.length} rows cover {TRADES.length} of the {ledger.closed_trades} closed trades: one was closed without a post-mortem row, so the ledger counts it and this table does not.
+			One row per post-mortem the bot wrote. {TRADES.length} rows cover {TRADES.length} of the {ledger.closed_trades} closed
+			trades{ROWS_NOTE}
 		</p>
 		<table class="trades">
 			<thead>
@@ -133,8 +140,8 @@ const TRADES = ledger.trades.map((trade) => [
 		<h2>Caveats</h2>
 		<ul>
 			<li><strong>{ledger.counted_trades} counted trades cannot separate skill from noise.</strong> The sample is too small to read as a track record.</li>
-			<li><strong>Fees are configured but not booked.</strong> The paper book records <code>fee = 0.0</code> (or no fee at all) on its rows, so the {usd(ledger.return_usd)} is gross of trading costs; at the configured 0.075% per side it would mostly disappear. See <a href="/articles/measurement/">where the numbers come from</a>.</li>
-			<li><strong>{ledger.excluded_trades} trades are excluded on purpose</strong> — both sandbox exits printed below the real market low in the same minute, so they stay in execution history but not in statistics or in the brain's learning.</li>
+			<li><strong>Fees are configured but not booked.</strong> The paper book records <code>fee = 0.0</code> (or no fee at all) on its rows, so the {usd(ledger.return_usd)} is gross of trading costs; at the configured 0.075% per side a round trip would take a large part of it, and this page does not predict the result after fees. See <a href="/articles/measurement/">where the numbers come from</a>.</li>
+			<li><strong>{ledger.excluded_trades} trades are excluded on purpose</strong> — pairs whose fill could not be verified against the real market or whose entry never executed. They stay in execution history but not in statistics or in the brain's learning.</li>
 			<li><strong>This is a paper book.</strong> The executor can reach an exchange testnet, not live funds.</li>
 		</ul>
 		<p>

@@ -82,6 +82,14 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 						<p>12 Sep: provider transport consolidation and the official DeepSeek API added next to Google AI. 19 Sep: the test suite is reorganised into domain modules and the entry gate is reduced to expected value alone — the fixed R/R floor is gone, and the brain earns its own floor from its own expectancy. <strong>1,549 collected at that point, 1,532 passing, 17 skipped.</strong></p>
 					</div>
 				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Phase 7 — November 2026: measure first, then trust less</h3>
+						<p>22 Nov: the chart leaves the model input after a 16-cycle ablation, and raw candles plus swing structure take its place. 23 Nov: one provider per request — the <code>all</code> chain, LM Studio, BlockRun and every fallback are gone — the prompt prints ATR distances as prices instead of asking the model to compute them, and the suite runs in parallel (<code>-n auto</code>: 300 s serial → 44 s on four workers). 25 Nov: one predicate decides whether a pair is a closed trade, fills are verified against Binance aggregate trades, the period table is consolidated, and the weekly OHLCV table is capped at 104 rows (18 986 → 16 458 prompt tokens). 26 Nov: sizing becomes the risk-profile cap instead of <code>confidence/100 × cap</code> (prompt v2.0), and the system prompt is saved per cycle. 27 Nov: prompt v2.1 asks for one set of trade levels across a setup's risk and expected-value arithmetic, and news scoring learns that “Bitcoin” is <code>BTC</code> (70% → 94% of headlines matched).</p>
+					</div>
+				</div>
 			</div>
 		</section>
 
@@ -89,7 +97,7 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 			<h2>3. The mathematics and the engineering</h2>
 
 			<h3>The Numba JIT indicator engine</h3>
-			<p>Indicators are written in NumPy and decorated with Numba's <code>@njit(cache=True)</code>, so they compile to machine code on first call and cache the result. <code>src/indicators/</code> contains <strong>65 Numba-compiled functions</strong> (107 across the whole <code>src/</code> tree) with zero external technical-analysis dependencies. Real code, not a screenshot:</p>
+			<p>Indicators are written in NumPy and decorated with Numba's <code>@njit(cache=True)</code>, so they compile to machine code on first call and cache the result. <code>src/indicators/</code> contains <strong>65 Numba-compiled functions</strong> (116 across the whole <code>src/</code> tree, the rest in the pattern engine) with zero external technical-analysis dependencies. Real code, not a screenshot:</p>
 			<pre><code>@njit(cache=True)
 def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
                      length: int = 10, multiplier: float = 3.0) -&gt; tuple[np.ndarray, np.ndarray]:
@@ -131,7 +139,7 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 
 			<h3>What is <em>not</em> in here</h3>
 			<ul>
-				<li><strong>No Kelly criterion.</strong> An earlier version of this page claimed Kelly-sized positions. There is no Kelly code in the repository. Position size is the model's proposal, clamped to a 10% of capital cap, with 1% / 2% / 3% fallbacks by conviction level.</li>
+				<li><strong>No Kelly criterion.</strong> An earlier version of this page claimed Kelly-sized positions. There is no Kelly code in the repository. Position size is the active risk-profile cap — the regime sets it, not the model's <code>confidence</code> — clamped to 10% of capital, and the 1% / 2% / 3% config fallbacks apply only when the model sends no size. Prompt v2.0 (26 November 2026) stopped multiplying the cap by the confidence number.</li>
 				<li><strong>No track record.</strong> The closed trades are an anecdote; the ledger is on the <a href="/results/">results page</a> with its caveats, and this page does not present a win rate as a result.</li>
 				<li><strong>No backtest-to-live claim.</strong> Simulated fills have no slippage, no partial fills and no liquidity limits. Paper numbers are not live numbers.</li>
 			</ul>
@@ -151,7 +159,7 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 			<h2>Corrections, 16 November 2026</h2>
 			<ul>
 				<li>The status section claimed a browser test suite run after <code>playwright install chromium</code>. No test opens a browser: Playwright appears only as the chart-export fallback in <code>src/analyzer/pattern_engine/chart_generator.py</code>, and the old test that drove the live dashboard is gone. The sentence is removed.</li>
-				<li>The page said the live provider was DeepSeek. The deployment runs <code>provider = opencode</code> with <code>deepseek-v4.1-flash</code> on the OpenCode Go endpoint; DeepSeek is one provider in the <code>all</code> chain.</li>
+				<li>The page said the live provider was DeepSeek. It ran <code>provider = opencode</code> with <code>deepseek-v4.1-flash</code> on the OpenCode Go endpoint at the time of this correction, and <code>provider = commandcode</code> with <code>deepseek/deepseek-v4.1-flash</code> today; the <code>all</code> chain named here was removed on 22 November 2026, so one provider serves every request, with retries.</li>
 				<li>The printed <code>supertrend_numba</code> excerpt carried a docstring the file does not have. This project has no docstrings; the excerpt is now the real function, trimmed at the loop.</li>
 				<li>The surprise ratio now shows the denominator the code uses, <code>max(|expected|, 0.01)</code>.</li>
 				<li>Test figures on the home page are rendered from <code>claims.json</code> instead of a typed "~119 s", and the About page no longer implies this website lives in the LLM_trader repository.</li>
@@ -159,10 +167,21 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 		</section>
 
 		<section class="section">
+			<h2>Corrections, 27 November 2026</h2>
+			<ul>
+				<li>The article on the analysis cycle described a fixed provider chain (<code>provider = all</code>: Gemini → DeepSeek → OpenCode → Command Code → LM Studio → OpenRouter → BlockRun). That chain, LM Studio and BlockRun were removed on 22 November 2026: one provider serves every request, transient errors are retried up to five times, and an authentication error is not retried at all.</li>
+				<li>The sizing rule on the home page and in this page's "What is not in here" assumed the model scales its position by <code>confidence/100</code> against the risk-profile cap. Since prompt v2.0 the cap is the base and confidence is only the entry threshold; the 1% / 2% / 3% fallbacks apply when the model sends no size.</li>
+				<li>The weekly OHLCV table in the prompt was described as 183 rows like the other frames; since 25 November 2026 it is capped at 104 rows, which cut the three tables from 18 986 to 16 458 prompt tokens.</li>
+				<li>The results page said the closed-trades table was missing "one" post-mortem row and that the excluded trades were "both" sandbox exits printed below the market low. The ledger names the excluded pairs as fill unverified or never executed, and the table now computes its own row delta instead of typing one.</li>
+				<li>The executor article placed the last exercised decision at 2026-11-15. The verdict journal has verified entries up to 2026-11-25, fills are now checked against Binance aggregate trades, and protection confirmation — not fill verification — is the part still marked unknown.</li>
+			</ul>
+		</section>
+
+		<section class="section">
 			<h2>4. Status — November 2026</h2>
 			<ul>
 				<li><strong>Trading:</strong> simulated capital only (a 10,000 USDC paper book). No real funds are involved anywhere in this project.</li>
-				<li><strong>Tests:</strong> {TESTS_TOTAL} collected, every one passing except the MCP history test, which skips unless the optional <code>mcp</code> package is installed. <code>python -m pytest tests -q</code>, measured {MEASURED} — {TESTS_TOTAL} collected, {SUITE_SECONDS} s.</li>
+				<li><strong>Tests:</strong> {TESTS_TOTAL} collected and green — <code>python -m pytest tests -q</code>, measured {MEASURED}, {SUITE_SECONDS} s — with the same repository gates plus ruff and pyright run in CI on every push. The optional MCP history test skips when the <code>mcp</code> package is not installed.</li>
 				<li><strong>Executor:</strong> implemented as a separate service and wired to an exchange <strong>testnet</strong> (<code>ENABLE_TESTNET=true</code>, sandbox endpoints). It has placed test orders and journals their verdicts; live trading with real money is not enabled.</li>
 				<li><strong>Profitability:</strong> unproven. Development has had losing stretches and the code comments admit it. If that ever changes, this page changes with it.</li>
 				<li><strong>Source:</strong> the whole thing is at <a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">github.com/qrak/LLM_trader</a>. The repository, not this page, is the source of truth.</li>

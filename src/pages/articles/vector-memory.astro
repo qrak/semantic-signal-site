@@ -36,7 +36,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 			<li><strong>3 learned rules</strong> that match the current regime (trend, ADX, volatility label);</li>
 			<li><strong>up to 5 recent post-mortems</strong> written by the model after closed trades.</li>
 		</ul>
-		<p>That is the whole memory block — nothing else is injected, and the prompt budget silently drops whole lower-priority sections when the context would overflow (<code>[prompt_budget]</code>). When the sample is too thin, the prompt says so in capitals: <em>"⚠️ LIMITED DATA: treat these as ANECDOTES, not as an established pattern"</em>. With a dozen closed trades, most retrievals are in that state, and it would be dishonest to present them otherwise.</p>
+		<p>That is the whole memory block — nothing else is injected, and the prompt budget silently drops whole lower-priority sections when the context would overflow (<code>[prompt_budget]</code>). When the sample is too thin, the prompt says so in capitals: <em>"⚠️ LIMITED DATA: treat these as ANECDOTES, not as an established pattern"</em>. With the ledger still in the low tens of closed trades, most retrievals are in that state, and it would be dishonest to present them otherwise.</p>
 	</section>
 
 	<section class="section">

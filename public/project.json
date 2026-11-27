@@ -1,7 +1,7 @@
 {
   "schema": "https://qrak.org/project.schema.json",
   "version": 1,
-  "generated": "2026-11-22",
+  "generated": "2026-11-27",
   "purpose": "Machine-readable factual summary of qrak.org and the project it documents, so that AI tools and crawlers do not have to infer facts from marketing copy. Every number here is reproducible from the repository.",
   "site": {
     "name": "Semantic Signal",
@@ -51,9 +51,9 @@
     "live_dashboard": "https://semanticsignal.qrak.org",
     "capabilities": [
       "text-only model input: the indicator stack, price action and deterministic pattern list go into the prompt; the 1920x1080 chart is rendered for the dashboard and Discord only (a 16-cycle ablation on 2026-11-22 showed it changed the signal no more than sending the same prompt twice)",
-      "raw OHLCV in the prompt: the last 183 closed candles of the analysis frame, 1d and 1w as CSV; an 8-cycle reading test scored 47% of fields without them and 92% with them (0/8 -> 8/8 on the 180-day high), which measures whether the model can answer from data it is given rather than whether the tables improve a decision (a 13-cycle ablation found no change beyond noise)",
+      "raw OHLCV in the prompt: the last 183 closed candles of the analysis frame and of the daily frame plus 104 weekly candles as CSV; an 8-cycle reading test scored 47% of fields without them and 92% with them (0/8 -> 8/8 on the 180-day high), which measures whether the model can answer from data it is given rather than whether the tables improve a decision (a 13-cycle ablation found no change beyond noise)",
       "swing structure as text: higher highs/lows, lower highs/lows, break of structure, double top/bottom; candlestick patterns were measured on 8,108 BTC 4h candles and none survived a Bonferroni-corrected forward-return test, so none are in the prompt",
-      "vector memory: closed trades embedded with BAAI/bge-base-en-v1.5 (768 dimensions) into ChromaDB; 3 nearest past trades plus 20-trade statistics, 5 recent rejections and 3 learned rules are retrieved before each decision",
+      "vector memory: closed trades embedded with BAAI/bge-base-en-v1.5 (768 dimensions) into ChromaDB; 3 nearest past trades plus 20-trade statistics, 3 learned rules and up to 5 recent post-mortems are retrieved before each decision",
       "reflection engine: writes natural-language trading rules from past results, tagged anti_pattern / corrective / best practice; a loss rule needs five losses, a win rate below the closed-trade baseline and a one-sided exact binomial test (alpha 0.05) before it can be tagged anti_pattern, and it always states its sample size and that baseline",
       "expected-value framework in the prompt: fees, the position cap and expectancy read from the bot's own closed trades go into every prompt; the deterministic checks are the symbol whitelist and the position-size cap, and the entry R/R floor is learned from expectancy (min_rr_entry = 0.0)",
       "separate executor service: CCXT order placement, leverage and exchange-side stops behind a seven-check safety guard, with a JSONL verdict journal",
@@ -79,17 +79,21 @@
       "news_articles_in_prompt": 5,
       "recent_trades_fetched": 500,
       "chart_rendered_for": "dashboard and Discord only",
-      "ohlcv_rows_in_prompt": 183
+      "ohlcv_rows_in_prompt": {
+        "4h": 183,
+        "1d": 183,
+        "1w": 104
+      }
     },
     "llm_providers": [
       "Command Code (active provider in the public deployment: deepseek/deepseek-v4.1-flash)",
       "OpenCode Go",
       "Google AI",
       "DeepSeek",
-      "local (LM Studio)",
       "OpenRouter",
-      "BlockRun (only in the all chain)"
+      "custom endpoint (any OpenAI- or Anthropic-compatible server)"
     ],
+    "provider_policy": "exactly one provider serves every request; there is no fallback chain and no second model, transient errors are retried up to five times, and an authentication error is never retried",
     "tests": {
       "collected": 2931,
       "passing": 2931,
@@ -104,15 +108,15 @@
       "trading_mode": "paper (simulated capital, 10,000 USDC book)",
       "real_money_enabled": false,
       "executor_mode": "exchange testnet / sandbox (ENABLE_TESTNET=true, DRY_RUN=false)",
-      "executor_last_exercised": "2026-11-15",
+      "executor_last_exercised": "2026-11-25",
       "profitability": "unproven",
-      "known_weakness": "exchange reconciliation is the least-tested part of the live path"
+      "known_weakness": "protection confirmation is the least-certain part of the live path: the last verdict-journal entries record protection_state unknown, while fills are verified against Binance aggregate trades"
     },
     "not_claims": [
       "Not financial advice.",
       "Not profitable: no sustained profitable period is claimed, and paper results are not live results.",
       "Not live-trading: no real funds are involved anywhere in the project.",
-      "No Kelly criterion: position sizing is the model's proposal, capped at 10% of capital, with 1%/2%/3% fallbacks by conviction.",
+      "No Kelly criterion: position size is the active risk-profile cap (the regime decides it, not the model's confidence), clamped to 10% of capital, with 1%/2%/3% config fallbacks only when the model sends no size.",
       "No fixed 1.5 R/R floor: the entry gate is expected value; the R/R floor is learned from expectancy (min_rr_entry = 0.0).",
       "No fee-inclusive track record: the paper ledger books no fees (fee = 0.0 or unknown), so its P&L is gross; the configured 0.075% per side is used in the expected-value prompt, not charged to the ledger.",
       "No production track record: the project started 2025-12-21 and has no user base to speak of."

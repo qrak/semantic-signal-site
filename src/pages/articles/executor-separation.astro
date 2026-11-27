@@ -44,11 +44,11 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 	</section>
 
 	<section class="section">
-		<h2>Where this stands (October 2026)</h2>
+		<h2>Where this stands (November 2026)</h2>
 		<ul>
 			<li>The executor runs against an exchange <strong>testnet</strong> (<code>ENABLE_TESTNET=true</code>, sandbox endpoints). It has placed test orders and it has never touched real funds.</li>
-			<li>It was last exercised in <strong>November 2026</strong>: the verdict journal in the bot's repository has executed entries up to 2026-11-15. Since then the work went into the engine, the tests and the R/R policy, so the live path is the least recently certified part of the system.</li>
-			<li>The weakest part is <strong>reconciliation</strong>: proving that what the exchange holds matches what the journal claims, including late fills and partially executed orders. That has to be boring and reliable before any real capital is considered, and it is not there yet.</li>
+			<li>It was last exercised in <strong>November 2026</strong>: the verdict journal has verified entries up to 2026-11-25. Each order now carries a fill check against Binance aggregate trades — a ten-second reference window, a deviation in percent and a <code>fill_verification</code> verdict — and the executor places a backstop stop 2.5× the requested distance (never closer than 1.5% of the entry price) while protection is unconfirmed.</li>
+			<li>The weakest part is <strong>protection confirmation</strong>: the last journal entries still record <code>protection_state: unknown</code>, so the exchange-side stop is not yet proven per position. Reconciliation is no longer blind — fills are checked against real market prints — but "the executor placed it" and "the exchange holds it" remain separate facts.</li>
 			<li>Capital stays simulated until the pipeline has survived a long enough period to say something. That is a decision, not a limitation being hidden.</li>
 		</ul>
 	</section>

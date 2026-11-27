@@ -5,7 +5,7 @@ import ArticleLayout from '../layouts/ArticleLayout.astro';
 <ArticleLayout
 	title="Articles — Semantic Signal LLM Trader"
 	description="Technical notes on the Semantic Signal engine: one analysis cycle, trade memory, order execution, how the numbers are produced, and one offline replay of recorded cycles."
-	meta="Articles · October 2026"
+	meta="Articles · November 2026"
 >
 	<span slot="title">Articles</span>
 	<p slot="subtitle" class="subtitle">Notes on how the engine is built, what it stores, and how its numbers are produced. Each page names the repository path behind its claims.</p>
@@ -15,22 +15,22 @@ import ArticleLayout from '../layouts/ArticleLayout.astro';
 
 		<div class="article-card">
 			<h3><a href="/articles/analysis-cycle/">One analysis cycle, step by step</a></h3>
-			<p>Market data, indicators, the text prompt, news, memory, the model call — and the checks that run after it, outside the prompt. <span class="date">October 2026</span></p>
+			<p>Market data, indicators, the text prompt, news, memory, the model call — and the checks that run after it, outside the prompt. <span class="date">November 2026</span></p>
 		</div>
 
 		<div class="article-card">
 			<h3><a href="/articles/vector-memory/">Trade memory: what is stored and what is retrieved</a></h3>
-			<p>Closed trades as 768-dimensional vectors in ChromaDB: three collections, the 3/20/3 retrieval rules, the surprise ratio, and why a dozen trades still count as anecdotes. <span class="date">October 2026</span></p>
+			<p>Closed trades as 768-dimensional vectors in ChromaDB: three collections, the 3/20/3 retrieval rules, the surprise ratio, and why a handful of closed trades still count as anecdotes. <span class="date">November 2026</span></p>
 		</div>
 
 		<div class="article-card">
 			<h3><a href="/articles/executor-separation/">Order execution as a separate service</a></h3>
-			<p>Why the engine does not place its own orders, the seven checks in the executor, the verdict journal, and the state of the live path: testnet only, reconciliation still weak. <span class="date">October 2026</span></p>
+			<p>Why the engine does not place its own orders, the seven checks in the executor, the verdict journal, and the state of the live path: testnet only, fills verified against real market prints, protection confirmation still open. <span class="date">November 2026</span></p>
 		</div>
 
 		<div class="article-card">
 			<h3><a href="/articles/measurement/">Where the numbers come from</a></h3>
-			<p>The paper ledger behind every performance figure on this site — window, 12 trades, inference cost, buy-and-hold comparison — and the gaps (zero fees, tiny sample) that keep it from being evidence. <span class="date">October 2026</span></p>
+			<p>The paper ledger behind every performance figure on this site — window, counted trades, inference cost, buy-and-hold comparison — and the gaps (zero fees, tiny sample) that keep it from being evidence. <span class="date">October 2026</span></p>
 		</div>
 
 		<div class="article-card">
@@ -43,8 +43,8 @@ import ArticleLayout from '../layouts/ArticleLayout.astro';
 		<h2>Longer reads</h2>
 
 		<div class="article-card">
-			<h3><a href="/story/">The development story (December 2025 – September 2026)</a></h3>
-			<p>How the engine changed phase by phase, with commit dates, the mathematics behind the gates, a status report and a list of claims this site got wrong and had to fix. <span class="date">September 2026</span></p>
+			<h3><a href="/story/">The development story (December 2025 – November 2026)</a></h3>
+			<p>How the engine changed phase by phase, with commit dates, the mathematics behind the gates, a status report and a list of claims this site got wrong and had to fix. <span class="date">November 2026</span></p>
 		</div>
 	</section>
 
