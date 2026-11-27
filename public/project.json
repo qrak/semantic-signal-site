@@ -46,7 +46,7 @@
     "type": "open-source LLM trading agent",
     "licence_repo": "https://github.com/qrak/LLM_trader",
     "started": "2025-12-21",
-    "commits": 692,
+    "commits": 671,
     "runtime": "Python 3.13",
     "live_dashboard": "https://semanticsignal.qrak.org",
     "capabilities": [
@@ -95,14 +95,15 @@
     ],
     "provider_policy": "exactly one provider serves every request; there is no fallback chain and no second model, transient errors are retried up to five times, and an authentication error is never retried",
     "tests": {
-      "collected": 2931,
-      "passing": 2931,
+      "collected": 3043,
+      "passing": 3043,
       "skipped": 0,
       "failing": 0,
       "command": "python -m pytest tests -q",
-      "measured": "2026-11-22",
-      "duration_seconds": 141,
-      "failure_note": "none"
+      "measured": "2026-11-27",
+      "duration_seconds": 50,
+      "failure_note": "none",
+      "measured_at_commit": "af9ba322c8cbc5e866319de1219abdef13568d75"
     },
     "status": {
       "trading_mode": "paper (simulated capital, 10,000 USDC book)",

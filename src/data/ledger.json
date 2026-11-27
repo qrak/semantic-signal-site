@@ -1,43 +1,43 @@
 {
   "available": true,
   "window_start": "2026-09-20",
-  "window_end": "2026-11-16",
-  "window_days": 58,
+  "window_end": "2026-11-25",
+  "window_days": 67,
   "pair": "BTC/USDC",
   "timeframe": "4h",
   "capital_usdc": 10000.0,
-  "closed_trades": 20,
-  "counted_trades": 17,
-  "excluded_trades": 2,
-  "win_rate_pct": 40.0,
-  "return_pct": 0.5,
-  "return_usd": 50.5,
-  "profit_factor": 1.93,
-  "sharpe": 0.28,
-  "sortino": 0.66,
+  "closed_trades": 23,
+  "counted_trades": 23,
+  "excluded_trades": 8,
+  "win_rate_pct": 52.17,
+  "return_pct": 0.71,
+  "return_usd": 70.78,
+  "profit_factor": 1.91,
+  "sharpe": 0.31,
+  "sortino": 0.74,
   "max_drawdown_pct": -0.25,
-  "best_trade_pct": 5.21,
-  "worst_trade_pct": -2.6,
-  "inference_usd": 7.2293,
-  "tokens_in": 10493128,
-  "tokens_out": 4908133,
-  "net_after_inference_usd": 43.27,
-  "cycles": 174,
-  "cycle_latency_median_s": 267.7,
-  "cycle_cost_usd": 0.0098,
+  "best_trade_pct": 6.29,
+  "worst_trade_pct": -2.67,
+  "inference_usd": 7.7718,
+  "tokens_in": 12203946,
+  "tokens_out": 5314591,
+  "net_after_inference_usd": 63.01,
+  "cycles": 235,
+  "cycle_latency_median_s": 255.7,
+  "cycle_cost_usd": 0.0095,
   "signals": {
-    "HOLD": 149,
-    "SELL": 10,
-    "UPDATE": 12,
+    "HOLD": 197,
+    "SELL": 15,
+    "UPDATE": 19,
     "BUY": 2,
-    "CLOSE": 1
+    "CLOSE": 2
   },
-  "benchmark_pct": -20.2,
+  "benchmark_pct": -25.67,
   "benchmark_start": 81245.48,
-  "benchmark_end": 64832.2,
-  "benchmark_bars": 348,
+  "benchmark_end": 60388.33,
+  "benchmark_bars": 402,
   "benchmark_error": null,
-  "snapshot_at": "2026-11-17",
+  "snapshot_at": "2026-11-27",
   "trades": [
     {
       "when": "2026-09-24",
@@ -146,8 +146,44 @@
       "direction": "SHORT",
       "pnl_pct": -1.0579258815675812,
       "reason": "closed"
+    },
+    {
+      "when": "2026-11-20",
+      "direction": "SHORT",
+      "pnl_pct": 6.291815554731778,
+      "reason": "take profit"
+    },
+    {
+      "when": "2026-11-21",
+      "direction": "SHORT",
+      "pnl_pct": 0.3034151360230842,
+      "reason": "closed"
+    },
+    {
+      "when": "2026-11-21",
+      "direction": "SHORT",
+      "pnl_pct": -2.667255521334535,
+      "reason": "closed"
+    },
+    {
+      "when": "2026-11-22",
+      "direction": "SHORT",
+      "pnl_pct": 0.18930366214062272,
+      "reason": "closed"
+    },
+    {
+      "when": "2026-11-23",
+      "direction": "SHORT",
+      "pnl_pct": -1.9747007493329107,
+      "reason": "closed"
+    },
+    {
+      "when": "2026-11-25",
+      "direction": "SHORT",
+      "pnl_pct": 4.400405661504406,
+      "reason": "closed"
     }
   ],
-  "winners": 8,
-  "losers": 9
+  "winners": 12,
+  "losers": 11
 }
