@@ -60,12 +60,6 @@ const TRADES = ledger.trades.map((trade) => [
 	trade.pnl_pct === null ? '—' : pct(Number(trade.pnl_pct)),
 	trade.reason,
 ]);
-
-const MISSING_POST_MORTEMS = ledger.closed_trades - TRADES.length;
-const ROWS_NOTE =
-	MISSING_POST_MORTEMS === 0
-		? ' — every closed trade has a row.'
-		: `: ${MISSING_POST_MORTEMS} of them were closed without a post-mortem row, so the ledger counts them and this table does not.`;
 ---
 
 <ArticleLayout
@@ -116,8 +110,9 @@ const ROWS_NOTE =
 	<section class="section">
 		<h2>Closed trades</h2>
 		<p>
-			One row per post-mortem the bot wrote. {TRADES.length} rows cover {TRADES.length} of the {ledger.closed_trades} closed
-			trades{ROWS_NOTE}
+			One row per post-mortem the bot wrote: {TRADES.length} rows against {ledger.closed_trades} counted closed
+			trades and {ledger.excluded_trades} excluded pairs. Not every pair has a post-mortem, and the rows marked
+			excluded are the fills the statistics dropped.
 		</p>
 		<table class="trades">
 			<thead>
