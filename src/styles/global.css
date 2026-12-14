@@ -2,3 +2,286 @@
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source("../");
+
+:root {
+	--bg-main: #0e1013;
+	--bg-raised: #121519;
+	--bg-card: #121519;
+	--border-color: #23272e;
+	--border-strong: #333a44;
+	--border-accent: #3a4b63;
+	--text-main: #e8eaed;
+	--text-muted: #a2a9b3;
+	--text-dim: #7d858f;
+	--accent-emerald: #3fb68b;
+	--accent-cyan: #8ab4f8;
+	--accent-warn: #e0a84a;
+	--accent-danger: #f0616d;
+	--link: #8ab4f8;
+	--code-bg: #15181c;
+	--font-body: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+	--measure: 66ch;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	background: var(--bg-main);
+	color: var(--text-main);
+	font-family: var(--font-body);
+	font-size: 17px;
+	line-height: 1.65;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	margin: 0 0 0.6em;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0 0 1.1em;
+}
+
+p:last-child {
+	margin-bottom: 0;
+}
+
+a {
+	color: var(--link);
+	text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+	text-underline-offset: 2px;
+	transition: color 0.15s ease;
+}
+
+a:hover {
+	color: #aac7ff;
+	text-decoration-color: currentColor;
+}
+
+:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+hr {
+	border: 0;
+	border-top: 1px solid var(--border-color);
+	margin: 2rem 0;
+}
+
+code,
+kbd,
+pre {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+
+code {
+	background: var(--code-bg);
+	border: 1px solid var(--border-color);
+	border-radius: 3px;
+	padding: 0.1em 0.32em;
+	color: #dfe3e8;
+	overflow-wrap: anywhere;
+}
+
+pre {
+	background: var(--code-bg);
+	border: 1px solid var(--border-color);
+	border-radius: 6px;
+	padding: 1rem 1.15rem;
+	overflow-x: auto;
+	line-height: 1.6;
+}
+
+pre code {
+	background: none;
+	border: 0;
+	padding: 0;
+	font-size: 0.86em;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+	padding: 0.55rem 0.75rem;
+	border-bottom: 1px solid var(--border-color);
+	text-align: left;
+	vertical-align: top;
+}
+
+thead th {
+	font-size: 0.78rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--text-dim);
+}
+
+::selection {
+	background: rgba(138, 180, 248, 0.28);
+}
+
+.skip-link {
+	position: absolute;
+	left: -9999px;
+	top: 0;
+	background: var(--bg-raised);
+	border: 1px solid var(--border-strong);
+	padding: 0.6rem 1rem;
+	z-index: 300;
+}
+
+.skip-link:focus {
+	left: 1rem;
+	top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+		animation: none !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* Long-form prose. These defaults are global on purpose: page content is slotted into
+   the article layout, so a scoped rule there would never reach it. */
+.section {
+	margin: 2.75rem 0;
+}
+
+.section h2 {
+	font-size: 1.4rem;
+	margin-bottom: 0.9rem;
+}
+
+.section h3 {
+	font-size: 1.08rem;
+	margin: 1.75rem 0 0.5rem;
+}
+
+.section p,
+.section li,
+.section dd {
+	color: #d5d9df;
+}
+
+.section p {
+	margin-bottom: 1.1rem;
+}
+
+.section ul,
+.section ol {
+	margin: 0 0 1.1rem;
+	padding-left: 1.3rem;
+	color: #d5d9df;
+}
+
+.section li {
+	margin-bottom: 0.45rem;
+}
+
+.section li::marker {
+	color: var(--text-dim);
+}
+
+.section strong {
+	color: var(--text-main);
+}
+
+.formula-box {
+	background: var(--code-bg);
+	border: 1px solid var(--border-color);
+	border-left: 2px solid var(--accent-cyan);
+	padding: 0.9rem 1.15rem;
+	border-radius: 4px;
+	font-family: var(--font-mono);
+	font-size: 0.92rem;
+	color: var(--text-main);
+	margin: 1.25rem 0;
+	overflow-x: auto;
+}
+
+.disclaimer-box {
+	border: 1px solid var(--border-color);
+	border-left: 2px solid var(--accent-warn);
+	border-radius: 4px;
+	padding: 1rem 1.15rem;
+	margin: 2.5rem 0 0;
+	font-size: 0.94rem;
+	color: var(--text-muted);
+}
+
+.disclaimer-box strong {
+	color: var(--accent-warn);
+}
+
+.cta-box {
+	border-top: 1px solid var(--border-color);
+	padding-top: 1.5rem;
+	margin: 3rem 0 0;
+}
+
+.cta-box p {
+	color: var(--text-muted);
+	margin-bottom: 1rem;
+}
+
+.btn {
+	display: inline-block;
+	padding: 0.5rem 0.9rem;
+	border: 1px solid var(--border-strong);
+	border-radius: 4px;
+	font-weight: 500;
+	font-size: 0.92rem;
+	text-decoration: none;
+	margin: 0 0.4rem 0.5rem 0;
+}
+
+.btn-primary {
+	background: var(--text-main);
+	color: var(--bg-main);
+	border-color: var(--text-main);
+}
+
+.btn-primary:hover {
+	background: #fff;
+	color: var(--bg-main);
+}
+
+.btn-secondary {
+	color: var(--text-main);
+}
+
+.btn-secondary:hover {
+	border-color: var(--text-dim);
+	text-decoration: none;
+}

@@ -12,7 +12,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 
 	<section class="section">
 		<h2>Timing</h2>
-		<p>The engine runs one cycle per closed candle; the public deployment uses 4h candles. In the 48 cycles recorded between 2026-10-19 and 2026-10-26 the median cycle took <strong>266 seconds</strong> and cost <strong>$0.0121</strong> in model usage — almost all of it spent waiting on the model, not on the local work. That is a small, single-instrument window, and it is the only latency figure this site quotes.</p>
+		<p>The bot checks the market when a four-hour candle closes. The <a href="/results/">paper ledger</a> reports how long those checks took, including the wait for the model.</p>
 		<p>The order of stages is fixed:</p>
 		<ol>
 			<li>fetch market data and account state;</li>
@@ -48,20 +48,20 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 
 	<section class="section">
 		<h2>4. News and fundamentals</h2>
-		<p>Up to <strong>5 articles</strong> are read from RSS feeds (CoinDesk, CoinTelegraph, Decrypt, CryptoSlate) with <code>feedparser</code> and <code>defusedxml</code>, optionally enriched with the article body through trafilatura over plain HTTP. Market fundamentals come from CoinGecko and DeFiLlama, and the mood index from Alternative.me. Relevance scoring is local; no sentiment API is paid for.</p>
+		<p>Up to <strong>5 articles</strong> reach the prompt; they come from RSS feeds (CoinDesk, CoinTelegraph, Decrypt, CryptoSlate) read with <code>feedparser</code> and <code>defusedxml</code>, optionally enriched with the article body through trafilatura over plain HTTP. Market fundamentals come from CoinGecko and DeFiLlama, and the mood index from Alternative.me. Relevance scoring is local; no sentiment API is paid for.</p>
 		<p>X/Twitter is not included: without paid authentication it is not reliably scrapeable, so the bot runs on Reddit and RSS instead of describing a feed it cannot read. RSS headlines vary in quality, and the model is told that this block is context rather than evidence.</p>
 	</section>
 
 	<section class="section">
 		<h2>5. Trade memory</h2>
-		<p>The prompt carries the <strong>3 nearest past trades</strong>, win rate and average P&amp;L over the <strong>20 nearest trades</strong>, the <strong>3 most relevant learned rules</strong> and up to <strong>5 recent post-mortems</strong>. Prompt size is capped by <code>[prompt_budget]</code>: 100,000 estimated tokens per request, and lower-priority blocks dropped whole when the budget is exceeded. <a href="/articles/vector-memory/">The memory article</a> covers what is stored and retrieved.</p>
+		<p>The prompt carries the <strong>3 nearest past trades</strong>, a win rate and average P&amp;L over <strong>every comparable trade</strong> (at least half of its entry conditions matched, up to 200 candidates), the <strong>3 most relevant learned rules</strong> and up to <strong>5 recent post-mortems</strong>. Prompt size is capped by <code>[prompt_budget]</code>: 100,000 estimated tokens per request, and lower-priority blocks dropped whole when the budget is exceeded. <a href="/articles/vector-memory/">The memory article</a> covers what is stored and retrieved.</p>
 	</section>
 
 	<section class="section">
 		<h2>6. The model call and the prompt</h2>
-		<p>This deployment runs <code>provider = commandcode</code> with <code>deepseek/deepseek-v4.1-flash</code> on the Command Code Provider API. Exactly one provider serves a request: there is no fallback chain and no second model to fall back to. Transient errors (<code>connection</code>, <code>timeout</code>, <code>overloaded</code>, <code>rate_limit</code>) are retried up to five times with waits of 60 s × 4ⁿ, so the last attempt lands about fifteen minutes before the next candle and a long outage never runs into the next analysis; an <code>authentication</code> error is never retried. A request that still fails ends the cycle as HOLD rather than as an exception, and the retry carries a named reason, so the log says whether a reply was empty, cut by the output cap, blocked by a content filter or malformed (<code>src/managers/provider_orchestrator.py</code>). A <code>custom</code> slot takes any OpenAI- or Anthropic-compatible endpoint instead.</p>
+		<p>I used Google, DeepSeek, OpenCode Go and Command Code at different times. Each request goes to one provider. If retries fail, the bot holds rather than asking a different model. Authentication failures skip retries (<code>src/managers/provider_orchestrator.py</code>).</p>
 		<p>The model returns structured JSON: signal, confidence, entry, stop, target, size, reasoning, and an explicit invalidation condition — the price or indicator state that would prove the thesis wrong. That invalidation step is a <strong>prompt instruction</strong>, not a tested gate: a model can write a vague one, or skip the discipline the prompt asks for.</p>
-		<p>The expected-value rule works the same way. <code>EV = (win rate × average win) − ((1 − win rate) × average loss) − fees</code> is injected as a decision rule, computed from the bot's own closed trades, with fees taken from the configured <code>transaction_fee_percent</code> (0.075% per side, so a round trip costs twice that). The repository does not reject a signal on arithmetic alone.</p>
+		<p>For a proposed trade, the model supplies a win probability, entry, stop, target and size. Python calculates the expected value after fees and model costs. It also calculates how often the trade would have to win to break even. Neither calculation overrides the decision.</p>
 		<p>Prompt construction, including that rule and the falsification request, lives in <code>src/analyzer/prompts/template_manager.py</code>; the fee arithmetic is <code>src/analyzer/formatters/ev_formatter.py</code>.</p>
 	</section>
 
@@ -100,7 +100,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 
 	<style>
 		.caption {
-			font-family: 'Fira Code', monospace;
+			font-family: var(--font-mono);
 			font-size: 0.8rem;
 			color: var(--text-dim);
 			margin-top: -0.75rem;

@@ -8,7 +8,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 	meta="Article · published October 2026 · replay run 2026-09-18"
 >
 	<span slot="title">Replaying 55 historical setups: one comparison</span>
-	<p slot="subtitle" class="subtitle">The engine keeps every cycle it has ever run. This is what happened when a run of those cycles was replayed through two prompt versions instead of trusted as history.</p>
+	<p slot="subtitle" class="subtitle">The engine keeps one metrics line per cycle, plus the most recent prompt and answer. This is what happened when a run of those recorded cycles was replayed through two prompt versions instead of trusted as history.</p>
 
 	<section class="section">
 		<h2>What was replayed</h2>
@@ -27,7 +27,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 		<p>Two things only: whether the variant <strong>entered</strong> on a historical entry setup, and whether it chose the <strong>same direction</strong> as the historical decision. No trade outcome, P&amp;L, slippage or fee was scored — the replay does not know what would have happened, only what each variant said.</p>
 		<table class="data">
 			<thead>
-				<tr><th>Variant</th><th>Entries / 45</th><th>Same direction</th><th>Decisions</th></tr>
+				<tr><th>Variant</th><th>Entries / 45</th><th>Same side</th><th>Decisions</th></tr>
 			</thead>
 			<tbody>
 				<tr><td>K — old prompt</td><td>0 (0%)</td><td>0</td><td>HOLD 45</td></tr>
@@ -95,7 +95,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 			color: var(--text-muted);
 			padding: 0.5rem 0.75rem 0.5rem 0;
 			border-bottom: 1px solid var(--border-color);
-			white-space: nowrap;
+			text-transform: none;
 		}
 
 		.data td {
@@ -103,6 +103,10 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 			color: #d1d5db;
 			border-bottom: 1px solid var(--border-color);
 			vertical-align: top;
+		}
+
+		@media (max-width: 480px) {
+			.data th, .data td { padding-right: 0.3rem; font-size: 0.84rem; letter-spacing: normal; }
 		}
 	</style>
 </ArticleLayout>

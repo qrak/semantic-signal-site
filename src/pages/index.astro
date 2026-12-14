@@ -1,455 +1,374 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import claims from '../data/claims.json';
+import ledger from '../data/ledger.json';
 
 const TESTS_TOTAL = claims.tests.collected.toLocaleString('en-US');
 const SUITE_SECONDS = claims.tests.suite_seconds;
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const month = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1];
+const day = (iso: string) => Number(iso.slice(8, 10));
+const windowLabel = `${day(ledger.window_start)} ${month(ledger.window_start)} – ${day(ledger.window_end)} ${month(ledger.window_end)} ${ledger.window_end.slice(0, 4)}`;
+
+const signed = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}%`;
+const cadence = ledger.timeframe === '4h' ? 'four hours' : ledger.timeframe;
+
+const trades = [...ledger.trades].filter((trade) => trade.pnl_pct !== null);
+const best = trades.reduce((a, b) => (b.pnl_pct > a.pnl_pct ? b : a));
+const worst = trades.reduce((a, b) => (b.pnl_pct < a.pnl_pct ? b : a));
+const tradeDate = (iso: string) => `${day(iso)} ${month(iso)}`;
+const tradeSide = (side: string) => (side === 'LONG' ? 'long' : 'short');
+const exitLabel = (reason: string) => reason.replaceAll('_', ' ');
 ---
 
 <Layout
-	title="Semantic Signal — an LLM trading agent that reads the market as numbers | qrak.org"
-	description="Open-source LLM trading agent: a text-only market prompt, 768D memory of closed-trade experiences, deterministic risk checks. Simulated capital by default."
+	title="Semantic Signal — a Bitcoin trading bot that shows its work | qrak.org"
+	description="An open-source trading bot that reads the market as numbers, remembers how similar trades ended, and asks a language model for one decision per candle. Paper trading only."
 >
-	<section class="hero">
-		<div class="badge">Open source • Python 3.13 • simulated capital by default</div>
-		<h1>An LLM trading agent that reads the market as numbers and keeps memory of its closed trades.</h1>
-		<p class="hero-sub">
-			Once per closed candle (4h on the public deployment) it sends the numeric indicator stack, the price
-			action, the news context and its trade memory to a text model, then checks the answer with
-			deterministic rules before a paper trade is booked. The chart is rendered for the dashboard and
-			Discord only — the model never receives an image.
+	<section class="intro">
+		<h1>I built a Bitcoin trading bot that shows its work.</h1>
+		<p class="lead">
+			Every {cadence} the bot looks at Bitcoin prices, news and past trades. A language model proposes what to do next.
+			Python checks the numbers. All the money is simulated.
 		</p>
-		<div class="cta-buttons">
-			<a href="/results/" class="btn btn-primary">Results</a>
-			<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener" class="btn btn-secondary">Live dashboard ↗</a>
-			<a href="/story/" class="btn btn-outline">Development history</a>
-			<a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener" class="btn btn-outline">GitHub ↗</a>
-		</div>
-
-		<dl class="status">
-			<div><dt>trading</dt><dd>simulated capital (paper)</dd></div>
-			<div><dt>executor</dt><dd>exchange testnet, no real funds</dd></div>
-			<div><dt>tests</dt><dd>{TESTS_TOTAL}, ~{SUITE_SECONDS} s full suite, ruff and pyright clean</dd></div>
-			<div><dt>providers</dt><dd>Command Code (live, deepseek/deepseek-v4.1-flash) · OpenCode Go · DeepSeek · Google AI · OpenRouter · any OpenAI- or Anthropic-compatible endpoint — one provider per request, no fallback chain</dd></div>
-		</dl>
 	</section>
 
-	<section class="features-grid">
-		<div class="card">
-			<div class="card-tag">text_only</div>
-			<h3>Numbers, not pictures</h3>
-			<p>The model reads the indicator stack, the price action and the deterministic pattern list. A
-			16-cycle ablation on 2026-11-22 showed the chart image changed the signal no more than sending the
-			same prompt twice, so the image was dropped from the request. Trend strength and pattern quality
-			claims are still checked against computed values.</p>
+	<section class="score" aria-label="Paper-trading result">
+		<div>
+			<p class="figure">{signed(ledger.return_pct)}</p>
+			<p class="figure-label">bot return over {ledger.window_days} days</p>
 		</div>
-
-		<div class="card">
-			<div class="card-tag">vector_memory</div>
-			<h3>Memory of closed trades</h3>
-			<p>Closed trades are embedded with <code>BAAI/bge-base-en-v1.5</code> (768 dimensions) into ChromaDB.
-			Before each decision the bot retrieves the three most similar past trades. Each closed trade gets a
-			surprise ratio, and rules carry it, so a lucky outcome is annotated rather than treated as a rule.</p>
+		<div>
+			<p class="figure muted">{signed(ledger.benchmark_pct)}</p>
+			<p class="figure-label">Bitcoin over the same window</p>
 		</div>
-
-		<div class="card">
-			<div class="card-tag">risk_governance</div>
-			<h3>Deterministic limits around the model</h3>
-			<p>The model proposes a trade; the symbol guard, the position cap and stop/target validation are
-			deterministic. Size is the active risk-profile cap — the regime decides it, not the model's confidence —
-			cut for mixed or divergent alignment and weak trend and clamped to 10% of capital; the configured
-			1/2/3% fallbacks apply only when the model sends no size.</p>
+		<div>
+			<p class="figure">{ledger.counted_trades}</p>
+			<p class="figure-label">paper trades counted</p>
 		</div>
-
-		<div class="card">
-			<div class="card-tag">executor</div>
-			<h3>Reasoning and execution are separate processes</h3>
-			<p>The engine emits one JSON decision; a second service places CCXT orders and writes a verdict
-			journal the engine reads back, so the bot confirms what happened to its order instead of assuming
-			it.</p>
-		</div>
+		<p class="score-note">
+			{windowLabel} · BTC/USDC · {ledger.capital_usdc.toLocaleString('en-US')} USDC simulated · {ledger.cycles} analyses.
+		</p>
+		<p class="score-caveat">
+			<strong>{ledger.counted_trades} trades are too few to show an edge.</strong> The ledger also leaves out most trading fees.
+		</p>
+		<p class="links">
+			<a href="/results/">See the results and exclusions</a>
+			<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener">Watch the next cycle <span aria-hidden="true">↗</span></a>
+		</p>
 	</section>
 
-	<section class="story-preview">
-		<h2>Development history</h2>
+	<section class="section">
+		<h2>How it works</h2>
+
+		<h3>What the model gets: text, not pictures</h3>
 		<p>
-			Built by one developer in the evenings. The repository holds {TESTS_TOTAL} collected tests, an
-			AGENTS.md per package under src/, and a separate executor service that runs against an exchange testnet.
+			Each request carries the indicator stack, the raw candles as a CSV block, the swing structure and a handful
+			of news headlines. A chart is drawn for humans on the dashboard and in Discord, but the model never sees it:
+			an experiment on 22 November 2026 replayed sixteen logged prompts with and without the image, and the image
+			changed the signal no more often than sending the same prompt twice.
 		</p>
-		<a href="/story/" class="read-more-link">Read the full history →</a>
+
+		<h3>What it remembers: closed trades, ranked by similarity</h3>
+		<p>
+			Each closed trade is embedded locally into ChromaDB. Before a decision the bot pulls the three most similar
+			past trades, a win rate over every trade that matched at least half of the same conditions, three learned
+			rules and a few recent lessons. A lucky outcome arrives annotated rather than promoted to a rule.
+		</p>
+
+		<h3>What the model does not decide</h3>
+		<p>
+			I used to ask the model to do the maths as well. Now it gives me an entry price, a stop, a target and a
+			win probability. Python works out the break-even probability and the expected return after costs. It also
+			checks the trading pair, position size and price levels.
+		</p>
+
+		<h3>Where I’m testing it</h3>
+		<p>
+			I turned a spare Xiaomi 11T Pro into a Linux server. I’m testing a second copy of LLM_trader on it,
+			running Debian inside Termux on Android. The phone does the market analysis and calls the language model
+			over an API. <a href="/story/#android">What runs on the phone?</a>
+		</p>
 	</section>
 
-	<section class="articles-section">
-		<h2>Articles</h2>
-		<div class="articles-grid">
-			<a href="/articles/analysis-cycle/" class="article-card">
-				<h3>One analysis cycle, step by step</h3>
-				<p>Market data, indicators, the prompt, the model call and the checks that run after it.</p>
-			</a>
-			<a href="/articles/vector-memory/" class="article-card">
-				<h3>Vector memory</h3>
-				<p>How closed trades become embeddings the bot retrieves before a decision.</p>
-			</a>
-			<a href="/articles/executor-separation/" class="article-card">
-				<h3>Paper → live: the executor</h3>
-				<p>Why order placement is a separate service, and what is missing before real capital.</p>
-			</a>
-		</div>
+	<section class="section two-trades">
+		<h2>The best and the worst of it</h2>
+		<table>
+			<thead>
+				<tr><th scope="col">Closed</th><th scope="col">Side</th><th scope="col">Result</th><th scope="col">Exit</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>{tradeDate(best.when)}</td>
+					<td>{tradeSide(best.direction)}</td>
+					<td class="up">{signed(best.pnl_pct)}</td>
+					<td>{exitLabel(best.reason)}</td>
+				</tr>
+				<tr>
+					<td>{tradeDate(worst.when)}</td>
+					<td>{tradeSide(worst.direction)}</td>
+					<td class="down">{signed(worst.pnl_pct)}</td>
+					<td>{exitLabel(worst.reason)}</td>
+				</tr>
+			</tbody>
+		</table>
+		<p class="note">
+			These percentages are per trade, not returns on the whole account. The{' '}
+			<a href="/results/#trade-notes">trade notes</a> show which exits the bot recorded and which it excluded.
+		</p>
 	</section>
 
-	<section class="verify">
-		<h2>Sources</h2>
-		<p>Every number on this page comes from a file in the repository:</p>
-		<pre><code>chart 1920x1080 (humans) src/analyzer/pattern_engine/chart_generator.py
-market data, 50 lvls     src/analyzer/data_fetcher.py (limit=50)
-trade memory 768D        src/trading/vector_memory.py (BAAI/bge-base-en-v1.5)
-risk limits, pre-entry   src/trading/position_management.py
-agent docs            AGENTS.md + one per package under src/ (src/trading, src/analyzer, ...)
-tests {TESTS_TOTAL}            python -m pytest tests -q   -&gt; 0 failures, ~{SUITE_SECONDS} s</code></pre>
+	<section class="section">
+		<h2>Read more</h2>
+		<ul class="reading">
+			<li>
+				<a href="/articles/analysis-cycle/">One analysis cycle, step by step</a> — what goes into the prompt, what
+				the model sends back, and which checks run outside it.
+			</li>
+			<li>
+				<a href="/articles/vector-memory/">How the bot remembers</a> — embeddings, condition matching, and why a
+				handful of closed trades are still anecdotes.
+			</li>
+			<li>
+				<a href="/articles/executor-separation/">Why the executor is a separate service</a> — placement,
+				verification and the part that is still unproven.
+			</li>
+			<li>
+				<a href="/story/">The development history</a> — a year of evening commits, including the ones that did not
+				work.
+			</li>
+		</ul>
 	</section>
 
-	<section class="risk-disclaimer">
-		<p><strong>Risk disclaimer:</strong> experimental software, not financial advice. It trades simulated
-		capital by default and has lost money on paper during development.
-		<a href="/disclaimer/">Full disclaimer</a>.</p>
+	<section class="section sources">
+		<h2>Where these numbers come from</h2>
+		<p>
+			The figures on this page are rendered from the repository, not typed by hand. The paper ledger is frozen at one
+			commit and can be reprinted:
+		</p>
+		<pre><code>python scripts/results_report.py --data-dir results/{ledger.snapshot_at}</code></pre>
+		<p class="note">
+			The same facts, without the prose: <a href="/project.json">project.json</a> and{' '}
+			<a href="/llms.txt">llms.txt</a>. The repository holds {TESTS_TOTAL} collected tests (about {SUITE_SECONDS} s)
+			with ruff and pyright clean.
+		</p>
+	</section>
+
+	<section class="disclaimer">
+		<p>
+			<strong>Not financial advice.</strong> This is experimental software on a paper book. It has lost money for
+			stretches of its life, the sample is too small to read as a track record, and trading fees are largely not
+			booked. <a href="/disclaimer/">Full disclaimer</a>.
+		</p>
 	</section>
 </Layout>
 
 <style>
-	.hero {
-		text-align: center;
-		padding: 2.5rem 1rem 3rem;
-	}
-
-	.badge {
-		display: inline-block;
-		background: rgba(16, 185, 129, 0.1);
-		color: var(--accent-emerald);
-		border: 1px solid var(--border-accent);
-		padding: 0.35rem 1rem;
-		border-radius: 9999px;
-		font-size: 0.85rem;
-		font-weight: 600;
-		margin-bottom: 1.5rem;
+	.intro {
+		max-width: 860px;
+		margin: 3.25rem auto 0;
+		padding: 0 1.5rem;
 	}
 
 	h1 {
-		font-size: 2.6rem;
-		font-weight: 800;
-		line-height: 1.22;
-		margin: 0 auto 1.25rem;
-		max-width: 21ch;
-		color: var(--text-main);
+		font-size: clamp(2rem, 5.2vw, 3.1rem);
+		font-weight: 600;
+		line-height: 1.15;
+		letter-spacing: -0.025em;
+		max-width: 30ch;
+		margin-bottom: 1.1rem;
 	}
 
-	.hero-sub {
+	.lead {
 		font-size: 1.15rem;
+		line-height: 1.6;
 		color: var(--text-muted);
-		max-width: 720px;
-		margin: 0 auto 2.25rem;
+		max-width: 62ch;
+		margin: 0;
 	}
 
-	.cta-buttons {
-		display: flex;
-		justify-content: center;
-		gap: 1rem;
-		flex-wrap: wrap;
-	}
-
-	.status {
-		max-width: 760px;
-		margin: 2.75rem auto 0;
+	.score {
+		max-width: 860px;
+		margin: 3rem auto 0;
+		padding: 1.75rem 1.5rem 1.5rem;
 		border-top: 1px solid var(--border-color);
 		border-bottom: 1px solid var(--border-color);
-		padding: 0.5rem 0;
-		font-family: 'Fira Code', monospace;
-		font-size: 0.82rem;
-		text-align: left;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.5rem 2rem;
 	}
 
-	.status > div {
-		display: flex;
-		gap: 0.75rem;
-		padding: 0.3rem 0.25rem;
-	}
-
-	.status dt {
-		color: var(--text-dim);
-		min-width: 9.5rem;
-	}
-
-	.status dt::after {
-		content: ":";
-	}
-
-	.status dd {
-		color: var(--text-muted);
+	.figure {
 		margin: 0;
-	}
-
-	.btn {
-		padding: 0.75rem 1.5rem;
-		border-radius: 8px;
+		font-size: clamp(1.9rem, 5vw, 2.65rem);
 		font-weight: 600;
-		font-size: 1rem;
-		transition: all 0.2s ease;
-	}
-
-	.btn-primary {
-		background: var(--accent-emerald);
-		color: #0b0f19;
-	}
-
-	.btn-primary:hover {
-		background: #059669;
-		color: #0b0f19;
-		box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
-	}
-
-	.btn-secondary {
-		background: rgba(6, 182, 212, 0.15);
-		color: var(--accent-cyan);
-		border: 1px solid rgba(6, 182, 212, 0.3);
-	}
-
-	.btn-secondary:hover {
-		background: rgba(6, 182, 212, 0.25);
-		color: var(--accent-cyan);
-	}
-
-	.btn-outline {
-		background: rgba(255, 255, 255, 0.05);
-		color: #fff;
-		border: 1px solid var(--border-color);
-	}
-
-	.btn-outline:hover {
-		background: rgba(255, 255, 255, 0.1);
-		color: #fff;
-	}
-
-	.scoreboard-section {
-		margin: 4rem 0;
-	}
-
-	h2 {
-		font-size: 1.75rem;
-		font-weight: 700;
-		margin-bottom: 1.25rem;
-		text-align: center;
-	}
-
-	.table-note {
-		color: var(--text-muted);
-		font-size: 0.95rem;
-		max-width: 780px;
-		margin: 0 auto 1.5rem;
-		text-align: center;
-	}
-
-	.table-note.small {
-		font-size: 0.85rem;
-		margin: 1rem auto 0;
-		color: var(--text-dim);
-	}
-
-	.table-container {
-		overflow-x: auto;
-		border: 1px solid var(--border-color);
-		border-radius: 12px;
-		background: var(--bg-card);
-	}
-
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		text-align: left;
-		font-size: 0.92rem;
-	}
-
-	th, td {
-		padding: 0.85rem 1.1rem;
-		border-bottom: 1px solid var(--border-color);
-	}
-
-	th {
-		background: rgba(255, 255, 255, 0.03);
-		color: var(--text-muted);
-		font-weight: 600;
-		white-space: nowrap;
-	}
-
-	.yes {
+		line-height: 1.05;
+		letter-spacing: -0.03em;
+		font-variant-numeric: tabular-nums;
 		color: var(--accent-emerald);
-		font-weight: 600;
-		white-space: nowrap;
 	}
 
-	.no {
-		color: #ef4444;
-		white-space: nowrap;
-	}
-
-	.q {
-		color: var(--text-dim);
-		font-family: 'Fira Code', monospace;
-		white-space: nowrap;
-	}
-
-	.mine {
-		background: rgba(16, 185, 129, 0.04);
-	}
-
-	.features-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-		gap: 1.5rem;
-		margin: 4rem 0;
-	}
-
-	.card {
-		background: var(--bg-card);
-		border: 1px solid var(--border-color);
-		padding: 1.6rem;
-		border-radius: 10px;
-		transition: border-color 0.2s ease;
-	}
-
-	.card:hover {
-		border-color: var(--border-accent);
-	}
-
-	.card-tag {
-		font-family: 'Fira Code', monospace;
-		font-size: 0.78rem;
-		letter-spacing: 0.04em;
-		color: var(--accent-emerald);
-		margin-bottom: 0.9rem;
-	}
-
-	.card-tag::before {
-		content: "[ ";
-		color: var(--text-dim);
-	}
-
-	.card-tag::after {
-		content: " ]";
-		color: var(--text-dim);
-	}
-
-	.card h3 {
-		font-size: 1.1rem;
-		margin-bottom: 0.7rem;
-	}
-
-	.card p {
+	.figure.muted {
 		color: var(--text-muted);
-		font-size: 0.94rem;
-		line-height: 1.65;
 	}
 
-	.story-preview {
-		background: rgba(16, 185, 129, 0.04);
-		border: 1px solid var(--border-accent);
-		padding: 2.5rem;
-		border-radius: 12px;
-		text-align: center;
+	.figure-label {
+		margin: 0.45rem 0 0;
+		font-size: 0.86rem;
+		line-height: 1.4;
+		color: var(--text-dim);
 	}
 
-	.story-preview p {
+	.score-note {
+		grid-column: 1 / -1;
+		margin: 0 0 0.4rem;
+		padding-top: 1.4rem;
+		border-top: 1px solid var(--border-color);
+		font-size: 0.88rem;
+		color: var(--text-dim);
+		max-width: 68ch;
+	}
+
+	.score-caveat {
+		grid-column: 1 / -1;
+		margin: 0;
+		font-size: 0.98rem;
 		color: var(--text-muted);
-		max-width: 720px;
-		margin: 0 auto 1.5rem;
-		font-size: 1.05rem;
+		max-width: 68ch;
 	}
 
-	.read-more-link {
-		font-weight: 700;
-		font-size: 1.05rem;
-	}
-
-	.articles-section {
-		margin: 4rem 0 2rem;
-	}
-
-	.articles-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-		gap: 1.25rem;
-	}
-
-	.article-card {
-		display: block;
-		background: var(--bg-card);
-		border: 1px solid var(--border-color);
-		border-radius: 10px;
-		padding: 1.5rem;
-		transition: border-color 0.2s ease;
-	}
-
-	.article-card:hover {
-		border-color: var(--border-accent);
-	}
-
-	.article-card h3 {
+	.score-caveat strong {
 		color: var(--text-main);
-		font-size: 1.02rem;
-		margin-bottom: 0.5rem;
+		font-weight: 600;
 	}
 
-	.article-card p {
-		color: var(--text-muted);
-		font-size: 0.9rem;
-		line-height: 1.6;
+	.links {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.75rem;
 		margin: 0;
-	}
-
-	.verify {
-		margin: 3.5rem 0;
-		max-width: 820px;
-	}
-
-	.verify h2 {
-		text-align: left;
-		font-size: 1.4rem;
-	}
-
-	.verify p {
-		color: var(--text-muted);
 		font-size: 0.98rem;
 	}
 
-	.verify pre {
-		font-size: 0.84rem;
-		line-height: 1.75;
-		margin: 0;
+	.section {
+		max-width: 860px;
+		margin: 3.5rem auto 0;
+		padding: 0 1.5rem;
 	}
 
-	.risk-disclaimer {
-		margin: 2rem 0 0;
-		background: rgba(245, 158, 11, 0.06);
-		border: 1px solid rgba(245, 158, 11, 0.25);
-		border-radius: 10px;
-		padding: 1.25rem 1.5rem;
+	h2 {
+		font-size: 1.35rem;
+		font-weight: 600;
+		margin-bottom: 1rem;
+	}
+
+	h3 {
+		font-size: 1.02rem;
+		font-weight: 600;
+		margin: 1.9rem 0 0.5rem;
+	}
+
+	h3:first-of-type {
+		margin-top: 0;
+	}
+
+	p {
+		margin: 0 0 1rem;
+		color: #d5d9df;
+		max-width: 66ch;
+	}
+
+	.two-trades table {
 		font-size: 0.95rem;
+		margin-bottom: 0.9rem;
+	}
+
+	.two-trades th,
+	.two-trades td {
+		padding: 0.5rem 0.6rem;
+	}
+
+	.two-trades td:first-child,
+	.two-trades td:nth-child(2) {
 		color: var(--text-muted);
 	}
 
-	.risk-disclaimer strong {
-		color: #fbbf24;
+	.up {
+		color: var(--accent-emerald);
 	}
 
-	@media (max-width: 768px) {
-		h1 {
-			font-size: 1.95rem;
+	.down {
+		color: var(--accent-danger);
+	}
+
+	.note {
+		font-size: 0.92rem;
+		color: var(--text-dim);
+	}
+
+	.reading {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.reading li {
+		padding: 0.85rem 0;
+		border-bottom: 1px solid var(--border-color);
+		color: var(--text-muted);
+		font-size: 0.97rem;
+	}
+
+	.reading li:last-child {
+		border-bottom: 0;
+	}
+
+	.reading a {
+		color: var(--text-main);
+		text-decoration-color: var(--border-strong);
+	}
+
+	.reading a:hover {
+		color: var(--link);
+	}
+
+	.sources pre {
+		margin: 1rem 0 1.1rem;
+	}
+
+	.disclaimer {
+		max-width: 860px;
+		margin: 3rem auto 0;
+		padding: 0 1.5rem;
+	}
+
+	.disclaimer p {
+		border-left: 2px solid var(--accent-warn);
+		padding: 0.2rem 0 0.2rem 1rem;
+		font-size: 0.93rem;
+		color: var(--text-muted);
+	}
+
+	.disclaimer strong {
+		color: var(--accent-warn);
+	}
+
+	@media (max-width: 720px) {
+		.intro {
+			margin-top: 2rem;
 		}
 
-		.status {
-			font-size: 0.78rem;
+		.score {
+			grid-template-columns: 1fr;
+			gap: 1.1rem;
+			padding-inline: 1.15rem;
 		}
 
-		.status dt {
-			min-width: 7.5rem;
+		.section,
+		.disclaimer {
+			padding: 0 1.15rem;
 		}
 	}
 </style>

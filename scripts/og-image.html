@@ -1,0 +1,38 @@
+<!-- Social card source. Render at 1200x630 with headless Chrome and overwrite public/og-image.png; it carries no figures on purpose so a numbers refresh never invalidates it. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Inter; src: local("Segoe UI"); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1200px; height: 630px; background: #0e1013; color: #e8eaed;
+    font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    padding: 64px 72px; display: flex; flex-direction: column; justify-content: space-between;
+    -webkit-font-smoothing: antialiased;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 25px; font-weight: 600; letter-spacing: -0.01em; }
+  .bar { width: 5px; border-radius: 3px; background: #3fb68b; }
+  .bars { display: flex; align-items: flex-end; gap: 7px; height: 30px; }
+  h1 { font-size: 66px; line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; max-width: 20ch; }
+  p.sub { font-size: 27px; line-height: 1.45; color: #a2a9b3; margin-top: 26px; }
+  footer { display: flex; justify-content: space-between; align-items: baseline; font-size: 23px; color: #7d858f; border-top: 1px solid #23272e; padding-top: 22px; }
+  .num { color: #3fb68b; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <span class="bars"><span class="bar" style="height:12px"></span><span class="bar" style="height:20px"></span><span class="bar" style="height:30px"></span><span class="bar" style="height:17px"></span></span>
+    Semantic Signal <span style="color:#7d858f;font-weight:400">— qrak.org</span>
+  </div>
+  <div>
+    <h1>I built a Bitcoin trading bot that shows its work.</h1>
+    <p class="sub">Paper trading only. Read the results, the trade notes and what the numbers leave out.</p>
+  </div>
+  <footer>
+    <span>github.com/qrak/LLM_trader</span>
+    <span>qrak.org/results</span>
+  </footer>
+</body>
+</html>

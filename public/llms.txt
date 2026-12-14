@@ -1,29 +1,35 @@
 # Semantic Signal — qrak.org
 
-> An open-source LLM trading agent maintained by @qrak. Once per closed candle it sends a text prompt
-> (indicator stack, price action, pattern list, news, memory) to a model, keeps a 768-dimensional vector
-> memory of its own closed trades, and runs deterministic checks (symbol guard, position-size cap,
-> validated stop/target levels) between the model's output and any paper trade. The chart is rendered
-> for the dashboard and Discord only; the model never receives an image.
-> It trades simulated capital by default; a separate executor service runs
-> against an exchange testnet. Profitability is unproven and the site says so.
+> A personal project by @qrak: an open-source trading bot that asks a language model for one decision
+> per closed candle. Each prompt carries the indicator stack, raw candles, swing structure, news and a
+> memory of closed trades; ordinary code (symbol guard, position-size cap, stop/target validation) sits
+> between the model's answer and any paper trade. The chart is drawn for humans only — the model never
+> receives an image. It trades simulated capital, a separate executor service reaches an exchange
+> testnet, and profitability is unproven.
+
+Last frozen paper window: 2026-09-20 to 2026-12-06, 25 counted BTC/USDC trades, +0.65% on a
+10,000 USDC simulated book against a −42.9% buy-and-hold; $8.26 of model cost; 25 trades is too small
+a sample to call a track record, and trading fees are largely not booked.
+
+Separate Android test (December 2026): a Xiaomi 11T Pro runs the bot under Debian via Termux and PRoot. The language model is remote. This run is not part of the frozen results. See https://qrak.org/story/#android.
 
 Key facts, all verifiable in the repository:
 
 - Language / runtime: Python 3.13 (bot), Astro (this site)
 - Test suite: the count of the last measured run is in [project.json](https://qrak.org/project.json); `python -m pytest tests -q` runs it
-- 65 Numba-compiled indicator functions in `src/indicators/` (116 across `src/` in total, the rest in the pattern engine)
+- 67 Numba-compiled indicator functions in `src/indicators/` (119 across `src/` in total, the rest in the pattern engine)
 - Data per cycle: 999 candles, 50-level order book, funding rate, 24h volume, 500 recent trades
 - Model input: text only, including the last 183 closed candles of the analysis frame and of the daily frame plus 104 weekly candles as a CSV block (an 8-cycle reading test: 47% of fields without them, 92% with them, 0/8 -> 8/8 on the 180-day high — a reading test, not a decision test; a 13-cycle ablation found no change beyond noise). The 1920×1080 chart is rendered for the dashboard and Discord; a 16-cycle ablation on 2026-11-22 showed it changed the signal no more than sending the same prompt twice
 - Vector memory: ChromaDB with `BAAI/bge-base-en-v1.5` embeddings (768 dimensions)
-- Retrieval before each decision: 3 nearest past trades, win rate over the 20 nearest, up to 3 learned rules (matching the regime), up to 5 recent post-mortems
+- Retrieval before each decision: 3 nearest past trades, win rate and average P&L over every comparable trade (50% condition match, up to 200 candidates), up to 3 ranked learned rules, up to 5 recent post-mortems, plus calibration, direction-bias, risk-profile, per-regime and blocked-entry summaries
 - Entry gate: an R/R floor that is 0.0 by default (`min_rr_entry`) and can only be raised by the brain's learned threshold; the EV rule is written into the prompt, computed from the bot's own closed trades. Position size is the active risk-profile cap, not `confidence/100 × cap` (prompt v2.0)
 - Trading mode: simulated capital (10,000 USDC paper book). The executor runs with `ENABLE_TESTNET=true` — sandbox only, no real funds
 - Development: the commit count and the first commit date are in [project.json](https://qrak.org/project.json)
 
 ## Pages
 
-- [Home](https://qrak.org/): what the system is, the honest status of the live path, and where every number comes from
+- [Home](https://qrak.org/): the result first, how the bot works in three paragraphs, and where every number comes from
+- [Results](https://qrak.org/results/): the paper ledger, the buy-and-hold comparison, available trade notes and exclusions
 - [Full story & technology](https://qrak.org/story/): the development history with real commit dates, the mathematics of the gates, an honest status section, and an errata list of claims this site used to make
 - [Articles](https://qrak.org/articles/): technical notes
 - [One analysis cycle, step by step](https://qrak.org/articles/analysis-cycle/): market data, indicators, the text prompt, the model call, and the checks that run outside it

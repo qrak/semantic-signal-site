@@ -1,5 +1,5 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import ArticleLayout from '../layouts/ArticleLayout.astro';
 import claims from '../data/claims.json';
 
 const TESTS_TOTAL = claims.tests.collected.toLocaleString('en-US');
@@ -11,18 +11,13 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 });
 ---
 
-<Layout
+<ArticleLayout
 	title="The Full Story & Technology — Semantic Signal"
 	description="The complete engineering history of an open-source LLM crypto bot: real commit dates, the indicator engine, deterministic risk limits, and a status report. Trades simulated capital by default."
+	meta="Story · last updated 14 December 2026"
 >
-	<article class="article-container">
-		<header class="article-header">
-			<div class="meta">Published July 2026 · last updated {MEASURED} · by @qrak</div>
-			<h1>A trading bot that reads the market, keeps a memory of its trades, and learns from the closed ones</h1>
-			<p class="subtitle">The engineering history of an open-source LLM crypto bot — first commit 21 December 2025.</p>
-		</header>
-
-		<hr class="divider" />
+	<span slot="title">A trading bot that reads the market, keeps a memory of its trades, and learns from the closed ones</span>
+	<p slot="subtitle" class="subtitle">The engineering history of an open-source LLM crypto bot — first commit 21 December 2025.</p>
 
 		<section class="section">
 			<h2>1. Origin — a stateless calculator</h2>
@@ -39,7 +34,7 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 					<div class="timeline-dot"></div>
 					<div class="timeline-content">
 						<h3>Phase 1 — December 2025: the stateless calculator</h3>
-						<p>First commit 21 Dec 2025, with OpenRouter already present in that commit's config as a provider option. The <code>candle_limit = 999</code> value has been in <code>config/config.ini</code> since that very first commit, the order book is fetched at 50 levels, and the bot had no memory of anything it did.</p>
+						<p>First commit 21 Dec 2025, with OpenRouter already present in that commit's config as a provider option. The <code>candle_limit = 999</code> value has been in the config since that very first commit (today it lives in <code>config/trading.ini.example</code>, after the 9 December 2026 split into four files), the order book is fetched at 50 levels, and the bot had no memory of anything it did.</p>
 					</div>
 				</div>
 
@@ -90,6 +85,14 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 						<p>22 Nov: the chart leaves the model input after a 16-cycle ablation, and raw candles plus swing structure take its place. 23 Nov: one provider per request — the <code>all</code> chain, LM Studio, BlockRun and every fallback are gone — the prompt prints ATR distances as prices instead of asking the model to compute them, and the suite runs in parallel (<code>-n auto</code>: 300 s serial → 44 s on four workers). 25 Nov: one predicate decides whether a pair is a closed trade, fills are verified against Binance aggregate trades, the period table is consolidated, and the weekly OHLCV table is capped at 104 rows (18 986 → 16 458 prompt tokens). 26 Nov: sizing becomes the risk-profile cap instead of <code>confidence/100 × cap</code> (prompt v2.0), and the system prompt is saved per cycle. 27 Nov: prompt v2.1 asks for one set of trade levels across a setup's risk and expected-value arithmetic, and news scoring learns that “Bitcoin” is <code>BTC</code> (70% → 94% of headlines matched).</p>
 					</div>
 				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Phase 8 — December 2026: fewer surprises on the boring paths</h3>
+						<p>28 Nov: recalled trades are ranked by how many of their entry conditions match today's setup, and the news archive starts keeping the articles a decision was made on. 5 Dec: paper mode becomes real — when the executor is off, stop, target and analysis closes are booked locally at the price the bot read, with the configured fee charged on entry and exit; before that the bot logged “NOTHING booked locally” and left the position open for ever. 6 Dec: the dashboard is rebuilt around a push model. 9 Dec: the single <code>config.ini</code> is split into four subsystem files with templates, and the Meta Model API arrives. 10 Dec: prompt v2.39–v2.41 put every number into one MARKET DATA layout, move the history into the user prompt and give the static system prompt a data dictionary; on 55 replayed cycles the reading quiz went from 795 to 878 correct answers out of 880.</p>
+					</div>
+				</div>
 			</div>
 		</section>
 
@@ -97,7 +100,7 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 			<h2>3. The mathematics and the engineering</h2>
 
 			<h3>The Numba JIT indicator engine</h3>
-			<p>Indicators are written in NumPy and decorated with Numba's <code>@njit(cache=True)</code>, so they compile to machine code on first call and cache the result. <code>src/indicators/</code> contains <strong>65 Numba-compiled functions</strong> (116 across the whole <code>src/</code> tree, the rest in the pattern engine) with zero external technical-analysis dependencies. Real code, not a screenshot:</p>
+			<p>Indicators are written in NumPy and decorated with Numba's <code>@njit(cache=True)</code>, so they compile to machine code on first call and cache the result. <code>src/indicators/</code> contains <strong>67 Numba-compiled functions</strong> (119 across the whole <code>src/</code> tree, the rest in the pattern engine) with zero external technical-analysis dependencies. Real code, not a screenshot:</p>
 			<pre><code>@njit(cache=True)
 def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
                      length: int = 10, multiplier: float = 3.0) -&gt; tuple[np.ndarray, np.ndarray]:
@@ -135,7 +138,14 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 			<p>A rule whose group average exceeds <strong>1.5</strong> carries a <code>⚠️ high surprise</code> annotation, so the model can discount the lucky outcomes behind it (<code>src/trading/brain_reflection.py</code>). The bot learns from what it understood, not from what it got lucky on.</p>
 
 			<h3>What constrains an entry</h3>
-			<p>The project prompts the model to discuss expected value, but the repository does not currently enforce a deterministic expected-value gate. Deterministic checks concern the symbol whitelist, position caps and validated stop/target values. The optional <code>min_rr_entry</code> setting is currently <code>0.0</code>, so this page does not present it as an active entry gate.</p>
+			<p>The model estimates the probability of a win. Python calculates the fees, expected value and break-even probability. That distinction matters: the arithmetic can be right even when the estimate is wrong. The calculation doesn’t veto a trade. Separate checks enforce the allowed trading pair, position cap and valid stop and target prices.</p>
+
+			<h3>What I took out of the prompt</h3>
+			<p>On 6 December I counted 193,692 characters in one request. By 14 December I was down to 108,729. I’d expected to save space by cutting duplicate instructions. Removing the last five decisions alone saved about 8,500 characters. I wrote up the measurements in the December update to <a href="https://medium.com/@donqrakko/i-read-185-studies-on-llm-trading-then-i-re-audited-my-own-bot-bafecd23badc">my Medium article</a>.</p>
+
+			<h3 id="android">An Android phone as a server</h3>
+			<p>I had a spare Xiaomi 11T Pro, so I put Debian on it with Termux and PRoot. I’m testing LLM_trader there with the screen off. The bot starts after a reboot, and I can check on it over SSH.</p>
+			<p>In one test the phone processed 999 candles and calculated 82 indicator series in 32 seconds. That’s the local work, not the time for a full decision. The language model runs on a remote server. This is a separate paper-trading experiment; the <a href="/results/">published results</a> predate it.</p>
 
 			<h3>What is <em>not</em> in here</h3>
 			<ul>
@@ -159,7 +169,7 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 			<h2>Corrections, 16 November 2026</h2>
 			<ul>
 				<li>The status section claimed a browser test suite run after <code>playwright install chromium</code>. No test opens a browser: Playwright appears only as the chart-export fallback in <code>src/analyzer/pattern_engine/chart_generator.py</code>, and the old test that drove the live dashboard is gone. The sentence is removed.</li>
-				<li>The page said the live provider was DeepSeek. It ran <code>provider = opencode</code> with <code>deepseek-v4.1-flash</code> on the OpenCode Go endpoint at the time of this correction, and <code>provider = commandcode</code> with <code>deepseek/deepseek-v4.1-flash</code> today; the <code>all</code> chain named here was removed on 22 November 2026, so one provider serves every request, with retries.</li>
+				<li>The page said the live provider was DeepSeek. It ran <code>provider = opencode</code> with <code>deepseek-v4.1-flash</code> on the OpenCode Go endpoint at the time of this correction, and the <code>all</code> chain named here was removed on 22 November 2026, so one provider serves every request, with retries. Which one is a config value rather than a property of the project: the frozen paper window was billed across four of them — Google, DeepSeek, OpenCode Go and Command Code.</li>
 				<li>The printed <code>supertrend_numba</code> excerpt carried a docstring the file does not have. This project has no docstrings; the excerpt is now the real function, trimmed at the loop.</li>
 				<li>The surprise ratio now shows the denominator the code uses, <code>max(|expected|, 0.01)</code>.</li>
 				<li>Test figures on the home page are rendered from <code>claims.json</code> instead of a typed "~119 s", and the About page no longer implies this website lives in the LLM_trader repository.</li>
@@ -178,9 +188,22 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 		</section>
 
 		<section class="section">
-			<h2>4. Status — November 2026</h2>
+			<h2>Corrections, 14 December 2026</h2>
 			<ul>
-				<li><strong>Trading:</strong> simulated capital only (a 10,000 USDC paper book). No real funds are involved anywhere in this project.</li>
+				<li>The results page still described the window that ended on 25 November and 23 closed trades. It now renders the frozen snapshot from 8 December: 25 counted trades over 20 September – 6 December 2026, +0.65% against a −42.9% buy-and-hold.</li>
+				<li>The ledger's snapshot date was being taken as the day the report was generated rather than the date of the frozen directory, which put a path that does not exist into the reproduction command. The date now comes from the snapshot itself.</li>
+				<li>Retrieval was described as “win rate over the 20 nearest trades”. The code has used a condition-match cohort since 28 November 2026: every comparable trade at or above a 50% condition match, capped at 200 candidates, next to the 3 nearest trades.</li>
+				<li>The memory article said the memory block was the whole injection. It is not: calibration, direction bias, the active risk profile, a per-regime block and recent blocked entries go in with it.</li>
+				<li>“Fees are configured but not booked” was too absolute after 5 December 2026, when paper exits began charging the configured fee. In the frozen snapshot only one order row carries one, so the result on the results page is still effectively gross — the page says that instead of the blanket claim.</li>
+				<li>The About page's meta description printed the literal placeholder <code>&#123;CLAIMS_TESTS&#125;</code> instead of a number.</li>
+				<li>The buy-and-hold comparison was a committed PNG that had to be redrawn by hand. It is now two bars rendered from the same ledger JSON, and the image is gone.</li>
+			</ul>
+		</section>
+
+		<section class="section">
+			<h2>4. Status — December 2026</h2>
+			<ul>
+				<li><strong>Trading:</strong> simulated capital only. The <a href="/results/">published ledger</a> covers {claims.ledger.counted_trades} trades from {claims.ledger.window_start} to {claims.ledger.window_end}.</li>
 				<li><strong>Tests:</strong> {TESTS_TOTAL} collected and green — <code>python -m pytest tests -q</code>, measured {MEASURED}, {SUITE_SECONDS} s — with the same repository gates plus ruff and pyright run in CI on every push. The optional MCP history test skips when the <code>mcp</code> package is not installed.</li>
 				<li><strong>Executor:</strong> implemented as a separate service and wired to an exchange <strong>testnet</strong> (<code>ENABLE_TESTNET=true</code>, sandbox endpoints). It has placed test orders and journals their verdicts; live trading with real money is not enabled.</li>
 				<li><strong>Profitability:</strong> unproven. Development has had losing stretches and the code comments admit it. If that ever changes, this page changes with it.</li>
@@ -191,96 +214,26 @@ def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
 		<section class="section">
 			<h2>5. Quick start</h2>
 			<pre><code>git clone https://github.com/qrak/LLM_trader.git &amp;&amp; cd LLM_trader
-python -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt -c constraints.txt
+for f in config/*.ini.example; do cp "$f" "$(basename "$f" .example)"; done   # the loader needs all four files
 cp keys.env.example keys.env    # add GOOGLE_STUDIO_API_KEY, DEEPSEEK_API_KEY or OPENROUTER_API_KEY
 python start.py                 # dashboard at http://localhost:8000</code></pre>
 			<p class="caption">Paper trading is the default. The executor only sees decisions when you enable it — and it defaults to testnet.</p>
 		</section>
-	</article>
-</Layout>
+</ArticleLayout>
 
 <style>
-	.article-container {
-		max-width: 800px;
-		margin: 0 auto;
-	}
-
-	.article-header {
-		text-align: center;
-		margin-bottom: 2rem;
-	}
-
-	.meta {
-		color: var(--text-dim);
-		font-family: 'Fira Code', monospace;
-		font-size: 0.82rem;
-		font-weight: 500;
-		margin-bottom: 0.6rem;
-	}
-
-	h1 {
-		font-size: 2.1rem;
-		font-weight: 800;
-		line-height: 1.3;
-		margin-bottom: 1rem;
-	}
-
-	.subtitle {
-		font-size: 1.1rem;
-		color: var(--text-muted);
-	}
-
-	.divider {
-		border: 0;
-		height: 1px;
-		background: var(--border-color);
-		margin: 2rem 0;
-	}
-
-	.section {
-		margin: 3rem 0;
-	}
-
-	h2 {
-		font-size: 1.45rem;
-		font-weight: 700;
-		margin-bottom: 1.25rem;
-		color: var(--accent-emerald);
-	}
-
-	h3 {
-		font-size: 1.15rem;
-		font-weight: 600;
-		margin: 1.5rem 0 0.75rem;
-		color: var(--text-main);
-	}
-
-	p {
-		margin-bottom: 1.25rem;
-		color: #d1d5db;
-		font-size: 1.03rem;
-	}
-
-	ul {
-		margin: 0 0 1.25rem 1.25rem;
-		color: #d1d5db;
-		font-size: 1.03rem;
-	}
-
-	li {
-		margin-bottom: 0.6rem;
-	}
-
 	.caption {
-		font-family: 'Fira Code', monospace;
+		font-family: var(--font-mono);
 		font-size: 0.8rem;
 		color: var(--text-dim);
 		margin-top: -0.75rem;
+		overflow-wrap: anywhere;
 	}
 
 	.timeline {
-		border-left: 2px solid var(--border-color);
+		border-left: 1px solid var(--border-strong);
 		padding-left: 1.5rem;
 		margin: 2rem 0;
 	}
@@ -292,29 +245,15 @@ python start.py                 # dashboard at http://localhost:8000</code></pre
 
 	.timeline-dot {
 		position: absolute;
-		left: -2.05rem;
-		top: 0.35rem;
-		width: 10px;
-		height: 10px;
+		left: -1.8rem;
+		top: 0.5rem;
+		width: 7px;
+		height: 7px;
 		border-radius: 50%;
 		background: var(--accent-emerald);
-		box-shadow: 0 0 10px var(--accent-emerald);
 	}
 
 	.timeline-content h3 {
 		margin-top: 0;
-	}
-
-	.formula-box {
-		background: var(--code-bg);
-		border: 1px solid var(--border-accent);
-		padding: 1rem 1.5rem;
-		border-radius: 8px;
-		font-family: 'Fira Code', monospace;
-		font-size: 0.95rem;
-		color: var(--accent-cyan);
-		margin: 1rem 0;
-		text-align: center;
-		overflow-x: auto;
 	}
 </style>

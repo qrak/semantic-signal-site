@@ -12,9 +12,9 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 
 	<section class="section">
 		<h2>The rule</h2>
-		<p>No number on this site is typed by hand. The tables below are printed by one script from the bot's own runtime files plus a single public price request:</p>
+		<p>I generated the October figures below with the bot’s reporting script:</p>
 		<pre><code>python scripts/results_report.py</code></pre>
-		<p>Inputs: <code>data/trading/statistics.json</code>, <code>data/trading/api_costs.json</code>, <code>data/trading/trade_history.db</code>, <code>data/trading/metrics/cycles.jsonl</code>, and one Binance klines request for the benchmark. The current figures, regenerated from a frozen ledger snapshot, are on the <a href="/results">results page</a>. The tables below are the output of a run on <strong>2026-11-01</strong>, including the numbers that looked worse; that run's frozen snapshot is not in the public repository, so these tables are kept as an example of the method and cannot be re-derived from it today.</p>
+		<p>Inputs: <code>data/trading/statistics.json</code>, <code>data/trading/api_costs.json</code>, <code>data/trading/trade_history.db</code>, <code>data/trading/metrics/cycles.jsonl</code>, and one Binance klines request for the benchmark. The current figures, regenerated from a frozen ledger snapshot, are on the <a href="/results/">results page</a>. The tables below are the output of a run on <strong>2026-11-01</strong>, including the numbers that looked worse; that run's frozen snapshot is not in the public repository, so these tables are kept as an example of the method and cannot be re-derived from it today.</p>
 	</section>
 
 	<section class="section">
@@ -40,7 +40,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 			<tr><th>Max drawdown</th><td>−0.25%</td></tr>
 			<tr><th>Best / worst trade</th><td>+4.06% / −2.60%</td></tr>
 		</table>
-		<p>Two of the twelve rows are excluded from statistics and from the brain's learning: their sandbox exits printed below the real market low in the same minute, which is a fill divergence, not a market move. They stay in execution history. The 42.86% win rate uses the full ledger count as its denominator (6 / 14), which is conservative: the excluded rows cannot count as wins.</p>
+		<p>Two of the fourteen rows are excluded from statistics and from the brain's learning: their sandbox exits printed below the real market low in the same minute, which is a fill divergence, not a market move. They stay in execution history. The 42.86% win rate uses the full ledger count as its denominator (6 / 14), which is conservative: the excluded rows cannot count as wins.</p>
 	</section>
 
 	<section class="section">
@@ -52,7 +52,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 			<tr><th>Input / output tokens</th><td>8,758,244 / 4,196,653</td></tr>
 			<tr><th>Net after inference</th><td>+$9.28</td></tr>
 		</table>
-		<p>Costs are the provider rate-table estimates the bot records while running (<code>config/model_pricing.json</code>, and the optional <code>config/peak_rates.json</code> whose tracked template is <code>peak_rates.example.json</code>), not invoice reconciliation. Per cycle, across the 83 recorded cycles: mean <strong>$0.0125</strong>, median latency <strong>277 s</strong>.</p>
+		<p>Costs are the provider rate-table estimates the bot records while running (<code>config/model_pricing.json</code>, and the optional <code>config/peak_rates.json</code> whose tracked template is <code>peak_rates.example.json</code>), not invoice reconciliation. The median latency across 83 cycles was 277 seconds. The $6.44 total comes from the provider cost log, not from multiplying an average by the number of cycles.</p>
 		<p>Inference cost is not a footnote here: the expected-value rule that the model is given reads from the same trade history, and $6.44 of model usage against $15.72 of gross paper profit is most of the result.</p>
 	</section>
 
@@ -69,10 +69,9 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 	<section class="section">
 		<h2>The gaps</h2>
 		<ul>
-			<li><strong>Twelve trades cannot separate skill from noise.</strong> Any statistic here has an error bar wider than its value.</li>
-			<li><strong>Fees are configured but not booked.</strong> <code>transaction_fee_percent = 0.00075</code> (0.075% per side) is the rate the expected-value block uses when it argues with the model. The paper ledger stores <code>fee = 0.0</code> on booked rows and <code>NULL</code> where a fill fee is unknown, and the close path refuses to substitute the configured rate for an unknown fee — so the P&amp;L above is <em>gross</em> of trading costs. At 0.075% per side and roughly 8% of capital per position, a round trip costs about 0.15% of the position (≈ $1.20 at $10,000 across 12 trades ≈ $14), which is the whole gain.</li>
-			<li><strong>Simulated fills.</strong> Paper exits are modelled, not matched. The rows excluded as fill divergence — two in that run, more in the ledger since — are a small demonstration of how far a sandbox fill can be from the real market.</li>
-			<li><strong>One instrument, one exchange, one month.</strong> No cross-sectional test, no regime test, no out-of-sample period.</li>
+			<li><strong>Small sample.</strong> The October report counted twelve trades on one pair over six weeks.</li>
+			<li><strong>Missing fees.</strong> At 0.075% per side, twelve round trips of $800 each would cost about $14.40, nearly the entire $15.72 paper gain. That’s an illustration, not a reconstruction of actual position sizes.</li>
+			<li><strong>Simulated fills.</strong> Two exits fell outside the real market’s price range. The report excludes them.</li>
 			<li><strong>Costs are estimates.</strong> Provider rate tables, not invoices.</li>
 		</ul>
 	</section>
@@ -105,7 +104,7 @@ import ArticleLayout from '../../layouts/ArticleLayout.astro';
 			font-weight: 600;
 			color: var(--text-muted);
 			padding: 0.45rem 0.75rem 0.45rem 0;
-			white-space: nowrap;
+			overflow-wrap: anywhere;
 			vertical-align: top;
 			border-bottom: 1px solid var(--border-color);
 		}

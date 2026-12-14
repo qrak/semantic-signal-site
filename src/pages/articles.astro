@@ -1,51 +1,58 @@
 ---
 import ArticleLayout from '../layouts/ArticleLayout.astro';
+import ledger from '../data/ledger.json';
+
+const signed = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}%`;
 ---
 
 <ArticleLayout
-	title="Articles — Semantic Signal LLM Trader"
+	title="Articles — Semantic Signal"
 	description="Technical notes on the Semantic Signal engine: one analysis cycle, trade memory, order execution, how the numbers are produced, and one offline replay of recorded cycles."
-	meta="Articles · November 2026"
+	meta="Articles"
 >
 	<span slot="title">Articles</span>
 	<p slot="subtitle" class="subtitle">Notes on how the engine is built, what it stores, and how its numbers are produced. Each page names the repository path behind its claims.</p>
 
 	<section class="section">
-		<h2>Technical notes</h2>
+		<h2>How it works</h2>
 
-		<div class="article-card">
-			<h3><a href="/articles/analysis-cycle/">One analysis cycle, step by step</a></h3>
-			<p>Market data, indicators, the text prompt, news, memory, the model call — and the checks that run after it, outside the prompt. <span class="date">November 2026</span></p>
-		</div>
-
-		<div class="article-card">
-			<h3><a href="/articles/vector-memory/">Trade memory: what is stored and what is retrieved</a></h3>
-			<p>Closed trades as 768-dimensional vectors in ChromaDB: three collections, the 3/20/3 retrieval rules, the surprise ratio, and why a handful of closed trades still count as anecdotes. <span class="date">November 2026</span></p>
-		</div>
-
-		<div class="article-card">
-			<h3><a href="/articles/executor-separation/">Order execution as a separate service</a></h3>
-			<p>Why the engine does not place its own orders, the seven checks in the executor, the verdict journal, and the state of the live path: testnet only, fills verified against real market prints, protection confirmation still open. <span class="date">November 2026</span></p>
-		</div>
-
-		<div class="article-card">
-			<h3><a href="/articles/measurement/">Where the numbers come from</a></h3>
-			<p>The paper ledger behind every performance figure on this site — window, counted trades, inference cost, buy-and-hold comparison — and the gaps (zero fees, tiny sample) that keep it from being evidence. <span class="date">October 2026</span></p>
-		</div>
-
-		<div class="article-card">
-			<h3><a href="/articles/offline-replay/">Replaying 55 historical setups: one comparison</a></h3>
-			<p>The bot's own recorded cycles replayed through two prompt versions and two model generations: what changed, what matched, and why a replay without outcomes cannot rank the variants. <span class="date">October 2026</span></p>
-		</div>
+		<ul class="index">
+			<li>
+				<h3><a href="/articles/analysis-cycle/">One analysis cycle, step by step</a></h3>
+				<p>Market data, indicators, the text prompt, news, memory, the model call — and the checks that run after it, outside the prompt.</p>
+			</li>
+			<li>
+				<h3><a href="/articles/vector-memory/">Trade memory: what is stored and what is retrieved</a></h3>
+				<p>Closed trades as 768-dimensional vectors in ChromaDB: three collections, the 3 nearest trades plus a condition-matched cohort, the surprise ratio, and why a handful of closed trades still count as anecdotes.</p>
+			</li>
+			<li>
+				<h3><a href="/articles/executor-separation/">Order execution as a separate service</a></h3>
+				<p>Why the engine does not place its own orders, the seven checks in the executor, the verdict journal, and the state of the live path: testnet only, fills verified against real market prints, protection confirmation still open.</p>
+			</li>
+		</ul>
 	</section>
 
 	<section class="section">
-		<h2>Longer reads</h2>
+		<h2>Where the numbers come from</h2>
 
-		<div class="article-card">
-			<h3><a href="/story/">The development story (December 2025 – November 2026)</a></h3>
-			<p>How the engine changed phase by phase, with commit dates, the mathematics behind the gates, a status report and a list of claims this site got wrong and had to fix. <span class="date">November 2026</span></p>
-		</div>
+		<ul class="index">
+			<li>
+				<h3><a href="/results/">The paper ledger</a></h3>
+				<p>Over {ledger.window_days} days the bot returned {signed(ledger.return_pct)} across {ledger.counted_trades} paper trades. Holding Bitcoin returned {signed(ledger.benchmark_pct)}. Here’s what the comparison leaves out.</p>
+			</li>
+			<li>
+				<h3><a href="/articles/measurement/">Where the numbers come from</a></h3>
+				<p>The ledger behind every performance figure on this site — window, counted trades, inference cost, buy-and-hold comparison — and the gaps that keep it from being evidence. Worked example from a run on 1 November 2026.</p>
+			</li>
+			<li>
+				<h3><a href="/articles/offline-replay/">Replaying 55 historical setups: one comparison</a></h3>
+				<p>The bot's own recorded cycles replayed through two prompt versions and two model generations: what changed, what matched, and why a replay without outcomes cannot rank the variants.</p>
+			</li>
+			<li>
+				<h3><a href="/story/">The development story (December 2025 – December 2026)</a></h3>
+				<p>How the engine changed phase by phase, with commit dates, the mathematics behind the gates, a status report and the list of claims this site got wrong and had to fix.</p>
+			</li>
+		</ul>
 	</section>
 
 	<div class="cta-box">
@@ -56,39 +63,39 @@ import ArticleLayout from '../layouts/ArticleLayout.astro';
 </ArticleLayout>
 
 <style>
-	.article-card {
-		background: var(--bg-card);
-		border: 1px solid var(--border-color);
-		border-radius: 10px;
-		padding: 1.5rem 1.75rem;
-		margin-bottom: 1.25rem;
-		transition: border-color 0.2s ease;
-	}
-
-	.article-card:hover {
-		border-color: var(--border-accent);
-	}
-
-	.article-card h3 {
-		margin: 0 0 0.5rem;
-	}
-
-	.article-card h3 a {
-		color: var(--text-main);
-	}
-
-	.article-card h3 a:hover {
-		color: var(--accent-emerald);
-	}
-
-	.article-card p {
+	.index {
+		list-style: none;
 		margin: 0;
-		font-size: 0.98rem;
+		padding: 0;
 	}
 
-	.article-card .date {
-		color: var(--text-dim);
-		font-size: 0.85em;
-		white-space: nowrap;
+	.index li {
+		padding: 1rem 0;
+		border-bottom: 1px solid var(--border-color);
+	}
+
+	.index li:last-child {
+		border-bottom: 0;
+	}
+
+	.index h3 {
+		margin: 0 0 0.35rem;
+		font-size: 1.05rem;
+	}
+
+	.index h3 a {
+		color: var(--text-main);
+		text-decoration-color: var(--border-strong);
+	}
+
+	.index h3 a:hover {
+		color: var(--link);
+	}
+
+	.index p {
+		margin: 0;
+		font-size: 0.96rem;
+		color: var(--text-muted);
+		max-width: 68ch;
 	}
 </style>
