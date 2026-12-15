@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { formatInt, signedPct } from '../src/i18n.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const rootFlag = process.argv.indexOf('--root');
@@ -26,6 +27,7 @@ const project = readJson('public/project.json');
 const collected = claims.tests?.collected;
 const commits = claims.repo?.commits;
 const formattedCollected = collected?.toLocaleString('en-US');
+const formattedCollectedPl = formatInt(collected, 'pl');
 
 if (hash('public/claims.json') !== hash('src/data/claims.json')) {
 	problems.push('src/data/claims.json is not public/claims.json — copy it again');
@@ -62,21 +64,33 @@ if (ledger.winners + ledger.losers !== ledger.counted_trades) {
 
 // The pages that state today's result must not type it: history pages may quote older,
 // clearly labelled snapshots, but the live figures come from ledger.json and claims.json.
-const CURRENT_COUNT_PAGES = ['src/pages/index.astro', 'src/pages/about.astro', 'src/pages/articles.astro'];
+const CURRENT_COUNT_PAGES = [
+	'src/pages/index.astro',
+	'src/pages/about.astro',
+	'src/pages/articles.astro',
+	'src/pages/pl/index.astro',
+	'src/pages/pl/about.astro',
+	'src/pages/pl/articles.astro',
+];
 const banned = new Set((claims.superseded ?? []).map((entry) => Number(entry.value).toFixed(2)));
-const pages = readdirSync(join(root, 'src/pages'), { withFileTypes: true })
-	.flatMap((entry) => {
-		const name = entry.name;
-		if (entry.isDirectory()) {
-			return readdirSync(join(root, 'src/pages', name))
-				.filter((file) => file.endsWith('.astro'))
-				.map((file) => `src/pages/${name}/${file}`);
-		}
-		return name.endsWith('.astro') ? [`src/pages/${name}`] : [];
+function astroPages(dir, prefix) {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const relative = `${prefix}/${entry.name}`;
+		if (entry.isDirectory()) return astroPages(join(dir, entry.name), relative);
+		return entry.name.endsWith('.astro') ? [relative] : [];
 	});
+}
+const pages = astroPages(join(root, 'src/pages'), 'src/pages');
 
-const CLAIMS_IMPORT = /import claims from '\.\.?\/data\/claims\.json'/;
-for (const page of ['src/pages/index.astro', 'src/pages/story.astro', 'src/pages/about.astro']) {
+const CLAIMS_IMPORT = /import claims from '[^']*\/data\/claims\.json'/;
+for (const page of [
+	'src/pages/index.astro',
+	'src/pages/story.astro',
+	'src/pages/about.astro',
+	'src/pages/pl/index.astro',
+	'src/pages/pl/story.astro',
+	'src/pages/pl/about.astro',
+]) {
 	if (!CLAIMS_IMPORT.test(read(page))) {
 		problems.push(`${page}: the test count must come from claims.json, not from the page`);
 	}
@@ -99,12 +113,27 @@ for (const page of pages) {
 			problems.push(`${page}: "${match[0]}" is not the current collected count (${formattedCollected})`);
 		}
 	}
+	for (const match of body.matchAll(/(\d+),(\d{2})\s*(?:%|&nbsp;|\u00a0)/g)) {
+		const value = `${match[1]}.${match[2]}`;
+		if (banned.has(value)) {
+			problems.push(`${page}: ${match[0].trim()} is a superseded figure — render it from the data files`);
+		}
+	}
 }
 
 // After the build, the rendered HTML is what visitors and crawlers see.
 if (built) {
-	const targets = ['dist/index.html', 'dist/about/index.html', 'dist/results/index.html', 'dist/articles/index.html'];
-	for (const relative of targets) {
+	const targets = [
+		['dist/index.html', 'en', true],
+		['dist/about/index.html', 'en', true],
+		['dist/results/index.html', 'en', false],
+		['dist/articles/index.html', 'en', false],
+		['dist/pl/index.html', 'pl', true],
+		['dist/pl/about/index.html', 'pl', true],
+		['dist/pl/results/index.html', 'pl', false],
+		['dist/pl/articles/index.html', 'pl', false],
+	];
+	for (const [relative, lang, showsTests] of targets) {
 		const file = join(root, relative);
 		if (!existsSync(file)) {
 			problems.push(`${relative}: missing after the build`);
@@ -113,19 +142,22 @@ if (built) {
 		const html = readFileSync(file, 'utf8');
 		const body = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
 		if (html.includes('{CLAIMS_TESTS}')) problems.push(`${relative}: unresolved test placeholder`);
-		if (['dist/index.html', 'dist/about/index.html'].includes(relative) && !body.includes(formattedCollected)) {
+		const expectedCollected = lang === 'pl' ? formattedCollectedPl : formattedCollected;
+		if (showsTests && !body.includes(expectedCollected)) {
 			problems.push(`${relative}: missing test count`);
 		}
-		if (relative !== 'dist/results/index.html') {
+		if (lang === 'en' && relative !== 'dist/results/index.html') {
 			for (const match of body.matchAll(/(\d{1,3},\d{3})\s+collected/g)) {
 				if (match[1] !== formattedCollected) {
 					problems.push(`${relative}: rendered "${match[0]}" instead of ${formattedCollected}`);
 				}
 			}
 		}
-		if (relative === 'dist/about/index.html') continue;
+		if (relative === 'dist/about/index.html' || relative === 'dist/pl/about/index.html') continue;
 		for (const value of [ledger.return_pct, ledger.benchmark_pct]) {
-			const expected = `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}%`;
+			const expected = lang === 'pl'
+				? signedPct(value, 'pl')
+				: `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}%`;
 			if (!body.includes(expected)) problems.push(`${relative}: no rendered return of ${expected}`);
 		}
 	}
@@ -140,5 +172,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-	`claims consistent: ${formattedCollected} tests, ${commits} commits, ${ledger.counted_trades} counted trades, ${ledger.return_pct}%${built ? ' (built pages checked)' : ''}`,
+	`claims consistent: ${formattedCollected} tests (${formattedCollectedPl} PL), ${commits} commits, ${ledger.counted_trades} counted trades, ${ledger.return_pct}%${built ? ' (built pages checked, EN + PL)' : ''}`,
 );

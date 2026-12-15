@@ -1,0 +1,75 @@
+---
+import ArticleLayout from '../../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="Wykonywanie zleceń jako osobna usługa — Semantic Signal"
+	description="Dlaczego silnik sam nie składa zleceń, siedem kontroli, które decyzja przechodzi w wykonawcy przed wysłaniem zlecenia, dziennik werdyktów i stan ścieżki na żywo."
+	meta="Artykuł · pierwsza publikacja sierpień 2026 · aktualizacja listopad 2026"
+>
+	<span slot="title">Wykonywanie zleceń jako osobna usługa</span>
+	<p slot="subtitle" class="subtitle">Rozumowanie i składanie zleceń to dwa procesy o przeciwnych trybach awarii. Ta strona opisuje podział, kontrole pomiędzy nimi i to, czego wciąż brakuje przed prawdziwym kapitałem.</p>
+
+	<section class="section">
+		<h2>Dwa procesy</h2>
+		<p>W pierwszych wersjach silnik sam składał zlecenia w tej samej pętli zdarzeń. Działało, dopóki przestało: limit czasu API modelu albo blokada bazy danych mogły zamrozić pętlę, a pozycja mogła zostać otwarta bez niczego, co by jej pilnowało. Silnik, który rozumuje, i proces, który rozmawia z giełdą, są teraz osobne.</p>
+		<p>Silnik zapisuje atomową decyzję: symbol, stronę, wielkość, stop, cel, dźwignię, pewność, uzasadnienie i <code>order_id</code>. Wykonawca — mała usługa we własnym repozytorium, <code>llm_trader_executor</code> — czyta decyzje przez HTTP z awaryjnym odczytem pliku JSON, składa zlecenia przez CCXT, ustawia ochronę po stronie giełdy i zapisuje wpis w dzienniku dla każdej decyzji. Jeśli silnik umrze, wykonawca i stop po stronie giełdy zostają przy pozycji.</p>
+		<p>Wykonawca <strong>nie jest jeszcze otwartoźródłowy</strong>; silnik jest. Ta asymetria to fakt o bieżącym stanie, a nie twierdzenie, że ukryta część jest bardziej godna zaufania.</p>
+	</section>
+
+	<section class="section">
+		<h2>Obiekt decyzji</h2>
+		<p>Decyzja to mały dokument JSON: <code>order_id</code>, <code>symbol</code>, <code>signal</code> (BUY, SELL, CLOSE, UPDATE), <code>quantity</code>, <code>entry_price</code>, <code>stop_loss</code>, <code>take_profit</code>, <code>leverage</code>, <code>confidence</code>, <code>reasoning</code>. <code>order_id</code> jest kluczem idempotencji: ta sama decyzja może przyjść przez API i przez awaryjny plik z różnymi metadanymi, a wykona się tylko pierwsza.</p>
+	</section>
+
+	<section class="section">
+		<h2>Kontrole, zanim zlecenie wyjdzie</h2>
+		<p>Wykonawca waliduje każde wejście w <code>src/safety.py</code> swojego repozytorium, w tej kolejności:</p>
+		<ol>
+			<li><strong>Wykrywanie duplikatów</strong> — po <code>order_id</code> i po hashu treści decyzji, utrwalone na dysku, żeby restart nie mógł ponownie wykonać tej samej transakcji;</li>
+			<li><strong>Sygnał możliwy do wykonania</strong> — wszystko, co nie jest znanym wejściem, zamknięciem albo aktualizacją, zostaje odrzucone;</li>
+			<li><strong>Minimalna pewność</strong> — wejścia poniżej skonfigurowanego minimum są blokowane; CLOSE i UPDATE są celowo wyłączone spod tej reguły, bo sygnał o niskiej pewności wciąż powinien móc zamknąć stratną pozycję;</li>
+			<li><strong>Rozsądek wielkości</strong> — wejścia wymagają dodatniej wielkości;</li>
+			<li><strong>Limit dźwigni</strong> — wszystko powyżej skonfigurowanego maksimum jest odrzucane;</li>
+			<li><strong>Typ zlecenia</strong> — przy skonfigurowanych wejściach rynkowych zlecenia z limitem są odrzucane, a nie po cichu korygowane;</li>
+			<li><strong>Maksymalna wartość nominalna pozycji</strong> — <code>quantity × entry price</code> musi zmieścić się w limicie USDC, a cena jest brana z giełdy na nowo, gdy decyzja przyjdzie bez ceny.</li>
+		</ol>
+		<p>Po stronie silnika ta sama decyzja przeszła już strażnika skonfigurowanego symbolu, limit wielkości pozycji i politykę R/R wejścia (<a href="/pl/articles/analysis-cycle/">opisane w artykule o cyklu</a>). Zlecenie SELL na rynku spot jest przycinane do tego, co faktycznie jest posiadane, więc krótka pozycja nie może powstać przez przypadek. Jeśli jakakolwiek kontrola nie potrafi zdecydować bezpiecznie, system zatrzymuje się bezpiecznie: żadnego zlecenia i żadnej ścieżki wyjątku wokół tego.</p>
+	</section>
+
+	<section class="section">
+		<h2>Dlaczego dziennik</h2>
+		<p>Udane wywołanie HTTP to nie dowód, że zlecenie istnieje. Zamiast zakładać, wykonawca dopisuje jedną linię JSONL na każdą przetworzoną decyzję — <code>executed</code>, <code>blocked</code> albo <code>error</code> — z powodem i kluczem <code>order_id</code> silnika. Silnik czyta ten plik z powrotem, żeby dowiedzieć się, co faktycznie stało się z jego decyzją, a panel pokazuje wynik.</p>
+		<p>Tarcie jest zgłaszane, a nie przełykane: przycięta wielkość pozycji albo zablokowana decyzja pojawia się w dzienniku i w panelu, a nieznany stan jest pokazywany jako nieznany, a nie jako zielony znacznik.</p>
+	</section>
+
+	<section class="section">
+		<h2>Na jakim etapie to jest (listopad 2026)</h2>
+		<ul>
+			<li>Wykonawca działa przeciwko <strong>sieci testowej</strong> giełdy (<code>ENABLE_TESTNET=true</code>, endpointy sandboxa). Składał testowe zlecenia i nigdy nie dotknął prawdziwych środków.</li>
+			<li>Ostatnio był ćwiczony w <strong>listopadzie 2026</strong>: dziennik werdyktów ma zweryfikowane wpisy do 2026-11-25. Każde zlecenie ma teraz sprawdzenie wypełnienia wobec zagregowanych transakcji Binance — dziesięciosekundowe okno referencyjne, odchylenie w procentach i werdykt <code>fill_verification</code> — a wykonawca składa zapasowy stop w odległości 2,5× żądanej (nigdy bliżej niż 1,5 % ceny wejścia), dopóki ochrona nie jest potwierdzona.</li>
+			<li>Najsłabsza część to <strong>potwierdzenie ochrony</strong>: ostatnie wpisy dziennika wciąż zapisują <code>protection_state: unknown</code>, więc stop po stronie giełdy nie jest jeszcze udowodniony dla każdej pozycji. Uzgadnianie nie jest już ślepe — wypełnienia są sprawdzane wobec prawdziwych transakcji rynkowych — ale „wykonawca je złożył” i „giełda je trzyma” pozostają odrębnymi faktami.</li>
+			<li>Kapitał zostaje symulowany, dopóki potok nie przetrwa wystarczająco długiego okresu, żeby móc coś powiedzieć. To decyzja, a nie ukrywane ograniczenie.</li>
+		</ul>
+	</section>
+
+	<section class="section">
+		<h2>Czego to nie dowodzi</h2>
+		<ul>
+			<li><strong>Sieć testowa to nie żywy rynek.</strong> Wypełnienia, poślizg, limity zapytań, okna konserwacji i odrzucenia giełdy zachowują się inaczej przy prawdziwych zleceniach i prawdziwej płynności.</li>
+			<li><strong>Strażnicy zmniejszają ryzyko, nie usuwają go.</strong> Każda kontrola zapobiega znanej klasie błędu; żadna nie czyni złej tezy zyskowną.</li>
+			<li><strong>Dziennik jest tak prawdziwy, jak dobre jest uzgadnianie.</strong> Linia <code>blocked</code> albo <code>executed</code> to zapis tego, co wykonawca sądzi, że zrobił.</li>
+			<li><strong>Wykonawca jest na razie zamknięty</strong>, więc czytelnik tej strony nie może zweryfikować siedmiu kontroli powyżej — tylko ich skutek w dzienniku.</li>
+		</ul>
+	</section>
+
+	<div class="cta-box">
+		<p>Panel pokazuje bieżącą pozycję, ostatnią decyzję i ścieżkę audytu za nią.</p>
+		<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener" class="btn btn-primary">Panel na żywo ↗</a>
+		<a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener" class="btn btn-secondary">Kod silnika ↗</a>
+	</div>
+
+	<div class="disclaimer-box">
+		<strong>Uwaga o ryzyku:</strong> To eksperymentalny otwartoźródłowy projekt, a nie porada finansowa. Handel na prawdziwe pieniądze nie jest włączony; wszystko, co widzisz, działa na symulowanym kapitale albo w sieci testowej giełdy. Handel kryptowalutami wiąże się z dużym ryzykiem. Zobacz <a href="/pl/disclaimer/">pełne zastrzeżenie ryzyka</a>.
+	</div>
+</ArticleLayout>

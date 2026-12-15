@@ -1,0 +1,265 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import claims from '../../data/claims.json';
+import { formatDayMonthYear, formatInt } from '../../i18n.mjs';
+
+const TESTS_TOTAL = formatInt(claims.tests.collected, 'pl');
+const SUITE_SECONDS = claims.tests.suite_seconds;
+const MEASURED = formatDayMonthYear(claims.tests.measured_at, 'pl');
+const WINDOW_FROM = formatDayMonthYear(claims.ledger.window_start, 'pl');
+const WINDOW_TO = formatDayMonthYear(claims.ledger.window_end, 'pl');
+---
+
+<ArticleLayout
+	title="Pełna historia i technologia — Semantic Signal"
+	description="Kompletna historia inżynierska otwartoźródłowego bota kryptowalutowego z modelem językowym: prawdziwe daty commitów, silnik wskaźników, deterministyczne limity ryzyka i raport stanu. Domyślnie handluje symulowanym kapitałem."
+	meta="Historia · ostatnia aktualizacja 15 grudnia 2026"
+>
+	<span slot="title">Bot handlowy, który czyta rynek, pamięta swoje transakcje i uczy się na zamkniętych</span>
+	<p slot="subtitle" class="subtitle">Historia inżynierska otwartoźródłowego bota kryptowalutowego z modelem językowym — pierwszy commit 21 grudnia 2025.</p>
+
+		<section class="section">
+			<h2>1. Początek — bezstanowy kalkulator</h2>
+			<p>Pierwszy commit ma datę 21 grudnia 2025; od tego czasu projekt jest pisany poza godzinami pracy. Każda data i liczba poniżej jest sprawdzona wobec repozytorium.</p>
+			<p>Pierwsza wersja robiła to, co zaleca typowy poradnik. Pobierz RSI, MACD i wstęgi Bollingera w Pythonie, napisz szablon zapytania, wstaw liczby zmiennoprzecinkowe do interfejsu API modelu. Odpowiedzi wracały pewne siebie i kwieciste — <code>"RSI is at 28, oversold. BUY."</code> — a papierowy portfel szedł w przeciwną stronę.</p>
+			<p>Ograniczeniem nie był model. Była nim architektura: bezstanowy kalkulator wysłany do pracy jako silnik rozumowania. Każdy cykl zaczynał się od zera i żadna zamknięta transakcja nie mogła wpłynąć na następną decyzję.</p>
+		</section>
+
+		<section class="section">
+			<h2>2. Oś czasu wzięta z <code>git log</code></h2>
+			<p>Każda data poniżej to dzień, w którym plik pierwszy raz pojawił się w repozytorium albo trafił commit. Możesz sprawdzić wszystkie przez <code>git log --date=short --diff-filter=A</code>.</p>
+			<div class="timeline">
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 1 — grudzień 2025: bezstanowy kalkulator</h3>
+						<p>Pierwszy commit 21 grudnia 2025, a OpenRouter jest już obecny w konfiguracji tamtego commita jako opcja dostawcy. Wartość <code>candle_limit = 999</code> jest w konfiguracji od samego pierwszego commita (dziś mieszka w <code>config/trading.ini.example</code>, po podziale na cztery pliki 9 grudnia 2026), arkusz zleceń jest pobierany na 50 poziomach, a bot nie miał pamięci niczego, co zrobił.</p>
+					</div>
+				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 2 — styczeń 2026: bot dostaje oczy</h3>
+						<p>Serwer panelu pojawia się 6 stycznia. Renderowanie wykresów jest starsze od tej fazy: <code>chart_generator.py</code> i klasa <code>ChartGenerator</code> są w repozytorium od 22 grudnia 2025. 16 stycznia obraz wykresu staje się zoptymalizowanym pod kątem AI plikiem PNG, na który model faktycznie patrzy, z logiką ponawiania eksportu obrazu, której wymaga Plotly/Kaleido; ramka 1920×1080 pojawia się w lipcu. Bot przestaje czytać liczby zmiennoprzecinkowe i zaczyna czytać wykres.</p>
+					</div>
+				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 3 — maj 2026: mózg</h3>
+						<p>16 maja: era pamięci wektorowej. Pojawiają się <code>brain_experience</code>, <code>brain_context</code> i <code>brain_reflection</code> — zamknięte transakcje stają się embeddingami o 768 wymiarach w ChromaDB, dostępnymi przed następną decyzją, z przebiegiem refleksji, który zapisuje reguły zwykłym językiem. Kilka dni wcześniej (12 maja) przyszedł dosadny komunikat commita „make bot profitable with Gemini Flash 3 Preview”. Twierdzenie się nie obroniło, a commit zostaje w historii.</p>
+					</div>
+				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 4 — lipiec 2026: bot zaczyna się sam utrzymywać</h3>
+						<p>26–27 lipca: pojawia się katalog <code>.ai/</code> — nadzorca i siedem profili wyspecjalizowanych agentów (Bolt, Palette, Sentinel, Refactor, Concise, Bugfixer, Smoke&nbsp;Tests) z własnymi dziennikami. 30 lipca: przychodzi sentyment z Reddita i RSS-y, a wraz z nim publiczna strona startowa.</p>
+					</div>
+				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 5 — sierpień 2026: wykonawca i dziennik werdyktów</h3>
+						<p>14 sierpnia: integracja wykonawcy. Silnik przestaje <em>zakładać</em>, co stało się z jego zleceniami, i zaczyna czytać dziennik werdyktów — jedną linię na decyzję, zapisaną przez usługę wykonawcy, z kluczem w postaci własnego <code>order_id</code> bota. Zlecenia, których nie da się potwierdzić, trafiają do kolejki zleceń niedoręczalnych zamiast znikać.</p>
+					</div>
+				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 6 — wrzesień 2026: dostawcy i testy</h3>
+						<p>12 września: konsolidacja transportu dostawców i oficjalne API DeepSeek dodane obok Google AI. 19 września: zestaw testów zostaje zreorganizowany w moduły domenowe, a brama wejściowa redukuje się do samej wartości oczekiwanej — sztywna podłoga R/R znika, a mózg wypracowuje własną podłogę ze swojej oczekiwanej wartości. <strong>1 549 zebranych w tym momencie, 1 532 przechodzące, 17 pominiętych.</strong></p>
+					</div>
+				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 7 — listopad 2026: najpierw zmierz, potem ufaj mniej</h3>
+						<p>22 listopada: wykres opuszcza dane wejściowe modelu po ablacji na 16 cyklach, a jego miejsce zajmują surowe świece i struktura ruchów. 23 listopada: jeden dostawca na żądanie — łańcuch <code>all</code>, LM Studio, BlockRun i każdy fallback znikają — zapytanie drukuje odległości ATR jako ceny, zamiast prosić model o ich obliczenie, a zestaw testów działa równolegle (<code>-n auto</code>: 300 s szeregowo → 44 s na czterech procesach). 25 listopada: jeden predykat decyduje, czy para jest zamkniętą transakcją, wypełnienia są weryfikowane wobec zagregowanych transakcji Binance, tabela okresów zostaje skonsolidowana, a tygodniowa tabela OHLCV jest ograniczona do 104 wierszy (18 986 → 16 458 tokenów zapytania). 26 listopada: wielkość pozycji staje się limitem aktywnego profilu ryzyka zamiast <code>confidence/100 × cap</code> (zapytanie v2.0), a zapytanie systemowe jest zapisywane co cykl. 27 listopada: zapytanie v2.1 prosi o jeden zestaw poziomów transakcji w arytmetyce ryzyka i oczekiwanej wartości układu, a ocena wiadomości uczy się, że „Bitcoin” to <code>BTC</code> (70 % → 94 % dopasowanych nagłówków).</p>
+					</div>
+				</div>
+
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 8 — grudzień 2026: mniej niespodzianek na nudnych ścieżkach</h3>
+						<p>28 listopada: przywołane transakcje są szeregowane według liczby warunków wejścia zgodnych z bieżącym układem, a archiwum wiadomości zaczyna przechowywać artykuły, na podstawie których podjęto decyzję. 5 grudnia: tryb papierowy staje się prawdziwy — gdy wykonawca jest wyłączony, stop, cel i zamknięcia z analizy są ujmowane lokalnie po cenie odczytanej przez bota, ze skonfigurowaną opłatą naliczaną na wejściu i wyjściu; wcześniej bot logował „NOTHING booked locally” i zostawiał pozycję otwartą na zawsze. 6 grudnia: panel jest przebudowany wokół modelu push. 9 grudnia: pojedynczy <code>config.ini</code> zostaje podzielony na cztery pliki podsystemów z szablonami i pojawia się Meta Model API. 10 grudnia: zapytania v2.39–v2.41 pakują każdą liczbę w jeden układ DANYCH RYNKOWYCH, przenoszą historię do zapytania użytkownika i dają statycznemu zapytaniu systemowemu słownik danych; na 55 powtórzonych cyklach quiz czytania poszedł z 795 do 878 poprawnych odpowiedzi na 880.</p>
+					</div>
+				</div>
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Faza 9 — 14–15 grudnia 2026: prompt v2.44, reguły z dowodem i raport wyników EV</h3>
+						<p>14 grudnia: prompt v2.44 (<code>8f20773</code>) umieszcza regułę take-profit w jednym miejscu, bierze role poziomów w <code>key_levels</code> z etykiet drabinki, a nie ze strony ceny, i wymaga, by CLOSE wskazał unieważnienie potwierdzone zamkniętą świecą. 15 grudnia (<code>551d2ed</code>): reguły dobrych praktyk muszą też przejść jednostronny test dwumianowy wobec bazy zamkniętych transakcji z poprawką Holma–Bonferroniego, a reguły, które nie zdadzą progu dowodowego albo są poza zadeklarowanym reżimem lub zakresem ADX, są wstrzymywane zamiast pokazywane jako niezgodność zakresu. Nowy skrypt tylko do odczytu <code>scripts/ev_outcome_report.py</code> rozlicza zapisane scenariusze EV LONG i SHORT na przyszłych świecach 24h, 3d i 7d, także dla HOLD; raportuje kalibrację, nie wynik konta. Testy: 3 601; nowe bramki promptu działają od następnego świadomego restartu bota.</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<h2>3. Matematyka i inżynieria</h2>
+
+			<h3>Silnik wskaźników z kompilatorem JIT Numba</h3>
+			<p>Wskaźniki są napisane w NumPy i oznaczone dekoratorem Numba <code>@njit(cache=True)</code>, więc kompilują się do kodu maszynowego przy pierwszym wywołaniu i zapisują wynik w pamięci podręcznej. <code>src/indicators/</code> zawiera <strong>65 funkcji skompilowanych przez Numbę</strong> (116 w całym drzewie <code>src/</code>, reszta w silniku formacji) bez żadnych zewnętrznych bibliotek analizy technicznej. Prawdziwy kod, nie zrzut ekranu:</p>
+			<pre><code>@njit(cache=True)
+def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
+                     length: int = 10, multiplier: float = 3.0) -&gt; tuple[np.ndarray, np.ndarray]:
+
+    n = len(close)
+    atr = atr_numba(high, low, close, length)
+
+    hl2 = (high + low) / 2
+    upperband = hl2 + multiplier * atr
+    lowerband = hl2 - multiplier * atr
+
+    trend = np.full(n, np.nan)
+    direction = np.full(n, 1)
+
+    for i in range(1, n):
+        upperband[i], lowerband[i] = calculate_band_adjustments(close, upperband, lowerband, i)
+
+        if close[i] &gt; upperband[i - 1]:
+            direction[i] = 1
+        elif close[i] &lt; lowerband[i - 1]:
+            direction[i] = -1
+        # ... the rest of the loop is in the file
+</code></pre>
+			<p class="caption">src/indicators/trend/trend_indicators.py — przycięte na pętli; pełna funkcja jest w repozytorium. Żadnych docstringów: ten projekt trzyma prozę poza kodem, na tych stronach.</p>
+
+			<h3>Wykres w wejściu modelu — i dlaczego go usunąłem</h3>
+			<p>Plotly renderuje <strong>1920×1080</strong> wykres świecowy (SMA, RSI, CMF, OBV, adnotacje swingów) do PNG. Od stycznia 2026 ten obraz szedł do modelu razem ze stosem liczb; obrazy pochodzą z potoku eksportu, który wiesza się wystarczająco często, że kod nosi wokół niego limity czasu i ponowienia z wykładniczym opóźnieniem — <code>src/analyzer/pattern_engine/chart_generator.py</code>.</p>
+			<p><strong>22 listopada 2026 obraz został usunięty z wejścia modelu.</strong> Ablacja na 16 cyklach i czterech ramionach powtórzyła zapisane zapytania cykli dwukrotnie tylko tekstowo i z wykresem: to samo zapytanie wysłane dwa razy zmieniło sygnał w 5 z 16 cykli, dodanie wykresu zmieniło go w 3 (stary render) i 5 (bieżący render), z mniejszą średnią różnicą pewności niż powtórka. Ośmiopunktowy test czytania pokazał, że model faktycznie czyta obraz dokładnie — 91 % pól, ostatnia cena co do centa — więc obraz był zbędny, a nie nieczytelny. Wykres nadal jest renderowany dla panelu i Discorda jako osobne zadanie uruchamiane przed wywołaniem modelu i oczekiwane po nim, więc jego ~12 s nakłada się na inferencję.</p>
+
+			<h3>Wskaźnik zaskoczenia</h3>
+			<p>Przełamanie wsparcia, które się udało dzięki przypadkowemu skokowi wiadomości, nie powinno stawać się regułą. Każda zamknięta transakcja dostaje ocenę zaskoczenia:</p>
+			<div class="formula-box">
+				Wskaźnik zaskoczenia = |Zrealizowany P&amp;L − Oczekiwany P&amp;L| / max(|Oczekiwany P&amp;L|, 0,01)
+			</div>
+			<p>Reguła, której średnia w grupie przekracza <strong>1,5</strong>, dostaje adnotację <code>⚠️ high surprise</code>, żeby model mógł zdyskontować szczęśliwe wyniki, które za nią stoją (<code>src/trading/brain_reflection.py</code>). Bot uczy się z tego, co zrozumiał, a nie z tego, na czym miał szczęście.</p>
+
+			<h3>Co ogranicza wejście</h3>
+			<p>Model szacuje prawdopodobieństwo wygranej. Python liczy opłaty, oczekiwaną wartość i próg opłacalności. Ta różnica się liczy: arytmetyka może być poprawna, nawet gdy szacunek jest błędny. Obliczenie nie wetuje transakcji. Osobne kontrole egzekwują dozwoloną parę handlową, limit pozycji oraz poprawne poziomy stopu i celu.</p>
+
+			<h3>Co zabrałem z zapytania</h3>
+			<p>6 grudnia doliczyłem się 193 692 znaków w jednym żądaniu. Do 14 grudnia zszedłem do 108 729. Spodziewałem się zaoszczędzić miejsce, wycinając powtórzone instrukcje. Samo usunięcie ostatnich pięciu decyzji zaoszczędziło około 8 500 znaków. Pomiary opisałem w grudniowej aktualizacji <a href="https://medium.com/@donqrakko/i-read-185-studies-on-llm-trading-then-i-re-audited-my-own-bot-bafecd23badc">artykułu na Medium</a>.</p>
+
+			<h3 id="android">Telefon z Androidem jako serwer</h3>
+			<p>Miałem zapasowe Xiaomi 11T Pro, więc wgrałem na niego Debiana z Termuksem i PRoot. Testuję tam LLM_trader z wyłączonym ekranem. Bot startuje po restarcie, a ja mogę go sprawdzić przez SSH.</p>
+			<p>W jednym teście telefon przetworzył 999 świec i policzył 82 serie wskaźników w 32 sekundy. To praca lokalna, a nie czas pełnej decyzji. Model językowy działa na zdalnym serwerze. To osobny eksperyment z handlem symulowanym; <a href="/pl/results/">opublikowane wyniki</a> są starsze.</p>
+
+			<h3>Czego tu <em>nie</em> ma</h3>
+			<ul>
+				<li><strong>Żadnego kryterium Kelly'ego.</strong> Wcześniejsza wersja tej strony twierdziła, że pozycje mają wielkość według kryterium Kelly'ego. W repozytorium nie ma kodu Kelly'ego. Wielkość pozycji to limit aktywnego profilu ryzyka — ustawia go reżim, a nie <code>confidence</code> modelu — przycięty do 10 % kapitału, a awaryjne wartości konfiguracji 1 % / 2 % / 3 % działają tylko wtedy, gdy model nie poda wielkości. Zapytanie v2.0 (26 listopada 2026) przestało mnożyć limit przez liczbę pewności.</li>
+				<li><strong>Żadnego track recordu.</strong> Zamknięte transakcje to anegdota; rejestr jest na <a href="/pl/results/">stronie wyników</a> wraz z zastrzeżeniami, a ta strona nie przedstawia odsetka wygranych jako wyniku.</li>
+				<li><strong>Żadnego twierdzenia o przeniesieniu backtestu na żywo.</strong> Symulowane wypełnienia nie mają poślizgu, częściowych wypełnień ani limitów płynności. Liczby papierowe to nie liczby na żywo.</li>
+			</ul>
+		</section>
+
+		<section class="section">
+			<h2>Poprawki, 3 listopada 2026</h2>
+			<ul>
+				<li>Strona „o projekcie” i stopka mówiły, że autor pracuje w magazynie i mieszka we Wrocławiu. To informacja osobista, a nie właściwość projektu, i usunięto ją z publicznej treści. Strony kontaktu i prywatności nadal pokazują lokalizację operatora, bo wskazują, kto odpowiada za stronę.</li>
+				<li>Opis cyklu mówił „co cztery godziny”, jakby to była stała właściwość. Rytm idzie za skonfigurowanym <code>timeframe</code>; 4h to wartość publicznego wdrożenia.</li>
+				<li>Linie o wielkości pozycji i pamięci są teraz sformułowane tak, jak robi to kod: wielkości awaryjne pochodzą z konfiguracji (1–3 % według pewności), a kontrole twierdzeń obejmują siłę trendu i jakość formacji, a nie każdą liczbę, którą model napisze.</li>
+				<li>Liczba commitów na stronach publicznych wynosiła 556 1 listopada (607 na <code>master</code>, gdy pisano tę poprawkę). Liczby i dane rejestru pochodzą teraz z <code>claims.json</code> i JSON-a rejestru, więc ta strona już ich nie wpisuje.</li>
+			</ul>
+		</section>
+
+		<section class="section">
+			<h2>Poprawki, 16 listopada 2026</h2>
+			<ul>
+				<li>Sekcja stanu twierdziła, że zestaw testów przeglądarkowych uruchamia się po <code>playwright install chromium</code>. Żaden test nie otwiera przeglądarki: Playwright występuje tylko jako awaryjny eksport wykresu w <code>src/analyzer/pattern_engine/chart_generator.py</code>, a stary test, który sterował panelem na żywo, zniknął. Zdanie usunięto.</li>
+				<li>Strona mówiła, że dostawcą na żywo był DeepSeek. W chwili tej poprawki działało <code>provider = opencode</code> z <code>deepseek-v4.1-flash</code> na endpointcie OpenCode Go, a wymieniony tu łańcuch <code>all</code> usunięto 22 listopada 2026, więc jedno żądanie obsługuje jeden dostawca, z ponowieniami. Który — to wartość konfiguracji, a nie właściwość projektu: zamrożone okno papierowe rozliczono u czterech z nich — Google, DeepSeek, OpenCode Go i Command Code.</li>
+				<li>Drukowany fragment <code>supertrend_numba</code> niósł docstring, którego plik nie ma. Ten projekt nie ma docstringów; fragment jest teraz prawdziwą funkcją, przyciętą na pętli.</li>
+				<li>Wskaźnik zaskoczenia pokazuje teraz mianownik używany w kodzie, <code>max(|expected|, 0.01)</code>.</li>
+				<li>Liczby testów na stronie głównej są renderowane z <code>claims.json</code> zamiast wpisanego „~119 s”, a strona „o projekcie” nie sugeruje już, że ta witryna mieszka w repozytorium LLM_trader.</li>
+			</ul>
+		</section>
+
+		<section class="section">
+			<h2>Poprawki, 27 listopada 2026</h2>
+			<ul>
+				<li>Artykuł o cyklu analizy opisywał stały łańcuch dostawców (<code>provider = all</code>: Gemini → DeepSeek → OpenCode → Command Code → LM Studio → OpenRouter → BlockRun). Ten łańcuch, LM Studio i BlockRun usunięto 22 listopada 2026: jedno żądanie obsługuje jeden dostawca, błędy przejściowe są ponawiane do pięciu razy, a błąd uwierzytelnienia nie jest ponawiany wcale.</li>
+				<li>Reguła wielkości pozycji na stronie głównej i w sekcji „Czego tu nie ma” zakładała, że model skaluje pozycję przez <code>confidence/100</code> wobec limitu profilu ryzyka. Od zapytania v2.0 limit jest podstawą, a pewność to tylko próg wejścia; wartości awaryjne 1 % / 2 % / 3 % działają, gdy model nie poda wielkości.</li>
+				<li>Tygodniowa tabela OHLCV w zapytaniu była opisana jako 183 wiersze, jak inne ramki; od 25 listopada 2026 jest ograniczona do 104 wierszy, co zmniejszyło trzy tabele z 18 986 do 16 458 tokenów zapytania.</li>
+				<li>Strona wyników mówiła, że w tabeli zamkniętych transakcji brakuje „jednego” wiersza post-mortem i że wyłączone transakcje to „oba” wyjścia z sandboxa wydrukowane poniżej rynkowego minimum. Rejestr nazywa wyłączone pary jako wypełnienie nieweryfikowalne albo niewykonane, a tabela liczy teraz swoje wiersze post-mortem wobec policzonych transakcji i wyłączonych par, zamiast ogłaszać różnicę, której nie policzyła.</li>
+				<li>Artykuł o wykonawcy umieszczał ostatnią przećwiczoną decyzję 2026-11-15. Dziennik werdyktów ma zweryfikowane wpisy do 2026-11-25, wypełnienia są teraz sprawdzane wobec zagregowanych transakcji Binance, a potwierdzenie ochrony — nie weryfikacja wypełnienia — to część wciąż oznaczona jako nieznana.</li>
+			</ul>
+		</section>
+
+		<section class="section">
+			<h2>Poprawki, 14 grudnia 2026</h2>
+			<ul>
+				<li>Strona wyników wciąż opisywała okno kończące się 25 listopada i 23 zamknięte transakcje. Renderuje teraz zamrożoną migawkę z 8 grudnia: 25 policzonych transakcji w okresie 20 września – 6 grudnia 2026, +0,65 % wobec −42,9 % przy kupnie i trzymaniu.</li>
+				<li>Datę migawki rejestru brano za dzień wygenerowania raportu, a nie za datę zamrożonego katalogu, co wstawiało do polecenia odtworzenia nieistniejącą ścieżkę. Data pochodzi teraz z samej migawki.</li>
+				<li>Odzyskiwanie opisano jako „odsetek wygranych z 20 najbliższych transakcji”. Kod używa od 28 listopada 2026 grupy dopasowanej warunkami: każda porównywalna transakcja z co najmniej 50 % zgodności warunków, maksymalnie 200 kandydatów, obok 3 najbliższych transakcji.</li>
+				<li>Artykuł o pamięci mówił, że blok pamięci to cały kontekst dołączany do zapytania. Nie jest: wchodzą z nim kalibracja, stronniczość kierunku, aktywny profil ryzyka, blok dla reżimu i ostatnie zablokowane wpisy.</li>
+				<li>„Opłaty są skonfigurowane, ale nieujmowane” było zbyt kategoryczne po 5 grudnia 2026, gdy papierowe wyjścia zaczęły naliczać skonfigurowaną opłatę. W zamrożonej migawce tylko jeden wiersz zlecenia ją ma, więc wynik na stronie wyników jest wciąż praktycznie brutto — strona mówi to zamiast kategorycznego twierdzenia.</li>
+				<li>Opis meta strony „o projekcie” drukował dosłowny placeholder <code>&#123;CLAIMS_TESTS&#125;</code> zamiast liczby.</li>
+				<li>Porównanie z kupnem i trzymaniem było zatwierdzonym PNG, który trzeba było przerysowywać ręcznie. Teraz to dwa słupki renderowane z tego samego JSON-a rejestru, a obraz zniknął.</li>
+			</ul>
+		</section>
+
+		<section class="section">
+			<h2>4. Stan — grudzień 2026</h2>
+			<ul>
+				<li><strong>Handel:</strong> wyłącznie symulowany kapitał. <a href="/pl/results/">Opublikowany rejestr</a> obejmuje {claims.ledger.counted_trades} transakcji od {WINDOW_FROM} do {WINDOW_TO}.</li>
+				<li><strong>Testy:</strong> {TESTS_TOTAL} zebranych i zielonych — <code>python -m pytest tests -q</code>, pomiar {MEASURED}, {SUITE_SECONDS} s — wraz z tymi samymi bramkami repozytorium oraz ruff i pyright uruchamianymi w CI przy każdym wypchnięciu. Opcjonalny test historii MCP zostaje pominięty, gdy pakiet <code>mcp</code> nie jest zainstalowany.</li>
+				<li><strong>Wykonawca:</strong> zaimplementowany jako osobna usługa i podłączony do <strong>sieci testowej</strong> giełdy (<code>ENABLE_TESTNET=true</code>, endpointy sandboxa). Składał testowe zlecenia i zapisuje ich werdykty w dzienniku; handel na żywo prawdziwymi pieniędzmi nie jest włączony.</li>
+				<li><strong>Rentowność:</strong> nieudowodniona. W rozwoju zdarzały się passy strat i komentarze w kodzie to przyznają. Jeśli to się kiedyś zmieni, ta strona zmieni się razem z tym.</li>
+				<li><strong>Źródła:</strong> całość jest na <a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">github.com/qrak/LLM_trader</a>. Źródłem prawdy jest repozytorium, nie ta strona.</li>
+			</ul>
+		</section>
+
+		<section class="section">
+			<h2>5. Szybki start</h2>
+			<pre><code>git clone https://github.com/qrak/LLM_trader.git &amp;&amp; cd LLM_trader
+python -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt -c constraints.txt
+for f in config/*.ini.example; do cp "$f" "$(basename "$f" .example)"; done   # the loader needs all four files
+cp keys.env.example keys.env    # add GOOGLE_STUDIO_API_KEY, DEEPSEEK_API_KEY or OPENROUTER_API_KEY
+python start.py                 # dashboard at http://localhost:8000</code></pre>
+			<p class="caption">Domyślnie działa handel symulowany. Wykonawca widzi decyzje tylko wtedy, gdy go włączysz — a domyślnie celuje w sieć testową.</p>
+		</section>
+</ArticleLayout>
+
+<style>
+	.caption {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--text-dim);
+		margin-top: -0.75rem;
+		overflow-wrap: anywhere;
+	}
+
+	.timeline {
+		border-left: 1px solid var(--border-strong);
+		padding-left: 1.5rem;
+		margin: 2rem 0;
+	}
+
+	.timeline-item {
+		position: relative;
+		margin-bottom: 2rem;
+	}
+
+	.timeline-dot {
+		position: absolute;
+		left: -1.8rem;
+		top: 0.5rem;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--accent-emerald);
+	}
+
+	.timeline-content h3 {
+		margin-top: 0;
+	}
+</style>

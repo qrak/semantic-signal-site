@@ -1,0 +1,37 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="Zastrzeżenie ryzyka — Semantic Signal"
+	description="Zastrzeżenie ryzyka dla qrak.org: projekt jest eksperymentalny, nie stanowi porady finansowej, a handel kryptowalutami wiąże się z dużym ryzykiem."
+	meta="Zastrzeżenie ryzyka · Ostatnia aktualizacja: 19 września 2026"
+>
+	<span slot="title">Zastrzeżenie ryzyka</span>
+	<p slot="subtitle" class="subtitle">Przeczytaj to, zanim zrobisz cokolwiek na podstawie tego, co jest pokazane na tej stronie.</p>
+
+	<section class="section">
+		<h2>To nie jest porada finansowa</h2>
+		<p>Semantic Signal to <strong>eksperymentalny otwartoźródłowy projekt</strong>, tworzony w celach inżynierskich i edukacyjnych. Nic na tej stronie — w tym opis projektu, kod, panel ani artykuły — nie stanowi porady finansowej ani inwestycyjnej, ani zachęty do kupna lub sprzedaży jakiegokolwiek aktywa.</p>
+	</section>
+
+	<section class="section">
+		<h2>To nie jest maszynka do pieniędzy</h2>
+		<p>System jest eksperymentem z rozumowaniem modelu językowego. <strong>Nie ma gwarancji, że przyniesie zysk</strong>, i może stracić pieniądze — na symulowanym koncie już to robił. W czasie rozwoju tracił na papierze (changelog dokumentuje reset nauki „mózgu” po passie strat, a historia rozwoju omawia to otwarcie). Wykonywanie zleceń na prawdziwe pieniądze nie jest włączone: potok handluje domyślnie <strong>symulowanym kapitałem</strong>, a osobna usługa wykonawcza działa przeciwko <strong>sieci testowej</strong> giełdy (sandbox) — w tym projekcie nigdzie nie są zaangażowane prawdziwe środki. Handel na żywo pozostaje wyłączony, dopóki system nie udowodni swojej wartości przez dłuższy okres.</p>
+	</section>
+
+	<section class="section">
+		<h2>Wyniki symulowane ≠ wyniki na żywo</h2>
+		<p>Wyniki pokazane w panelu to <strong>wyniki symulowane (papierowe)</strong>. Handel symulowany nie obejmuje prawdziwego wykonywania zleceń: nie ma poślizgu, częściowych wypełnień, ograniczeń płynności ani przerw w działaniu giełdy. Historyczne lub symulowane wyniki <strong>nie są wiarygodnym wskaźnikiem przyszłych rezultatów</strong>.</p>
+	</section>
+
+	<section class="section">
+		<h2>Ryzyko handlowe</h2>
+		<p>Handel kryptowalutami wiąże się z dużym ryzykiem, włącznie z utratą całego kapitału. Rynki są zmienne i mogą poruszyć się przeciwko Tobie szybciej, niż jakikolwiek zautomatyzowany system zdąży zareagować. Nigdy nie handluj pieniędzmi, których nie możesz stracić, i nie polegaj na zautomatyzowanym systemie bez zrozumienia jego logiki.</p>
+	</section>
+
+	<section class="section">
+		<h2>Brak relacji powierniczej</h2>
+		<p>Korzystanie z tej strony lub oprogramowania nie tworzy relacji doradczej, powierniczej ani zawodowej z twórcą. Wyłącznie Ty odpowiadasz za swoje decyzje handlowe.</p>
+	</section>
+</ArticleLayout>

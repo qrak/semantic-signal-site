@@ -1,0 +1,118 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="How LLM_trader was built: a year with a bot that makes its own decisions — Semantic Signal"
+	description="From the first commit to 304 analyses: what the model reads, how memory and the prompt changed, what failed the tests, and why 25 trades are not yet an edge. A description of a simulation, not investment advice."
+	meta="Article · December 2026"
+>
+	<span slot="title">How LLM_trader was built: a year with a bot that makes its own decisions</span>
+	<p slot="subtitle" class="subtitle">This describes a simulation; it is not investment advice.</p>
+
+	<p>On 21 December 2025 I made the first commit to the repository. I wanted to find out one thing: whether a language model can run a trade, not just answer a question about the price.</p>
+	<p>Asking a model about the price is easy: I get a paragraph with a forecast. Running a trade takes more: the entry price, the stop-loss level (the price at which I close a losing position), events since entry and current news. Without that the model talks about the market, not about my trade.</p>
+	<p>So I spent the first day on news search and recording the account state. On the third day I added a stub: instead of waiting for the API response, I could substitute a prepared answer. I wanted to walk the path from signal to settlement once and know that it always runs the same way.</p>
+	<p>A year later the stub is still in the code, and I still do not know whether the model does better than I would. But I have a program that every four hours collects data, searches its own history, makes a decision and leaves a record complete enough to check.</p>
+	<p class="summary"><strong>In short:</strong> from 20 September to 6 December 2026 the bot recorded 304 analyses and closed 25 trades. It made 0.65% on 10,000 USDC, and model calls cost 8.26 USD. Over the same period Bitcoin lost 42.9%. That is too small a sample to speak of an edge.</p>
+
+	<section class="section">
+		<h2>What the model needs to know before it can decide anything</h2>
+		<p>On the BTC/USDC pair the virtual starting capital is 10,000 USDC, or digital dollars. Trade prices come from the exchange, and each side costs 0.075% of the order value in the simulation.</p>
+		<p>When a candle closes, the program fetches 999 four-hour candles through the CCXT library: open, high, low, close and volume, the number of units traded. It also collects recent trades and the order book, the pending buy and sell offers. From that it computes volatility, trend strength and local highs and lows in Python; 65 indicator functions are computed by Numba, a compiler that speeds up Python.</p>
+		<p>Indicators do not say whether it is worth entering — that also takes news and account state. And there a problem began that lasted for months: choosing the material.</p>
+		<p>On 14 December at five in the morning the program pulled 92 texts from three RSS feeds. After checking dates, 55 were left and 13 reached the database. It chooses articles for an analysis from them: if Bitcoin is in the headline, a text is more likely to make the list than when someone mentioned it once alongside another coin.</p>
+		<p>A ticker alone says little in social media. The second post in the morning set had a Bitcoin tag and concerned customs surveys in the USA and Japan. If the model claims the authors expect the price to rise or fall, it has to name the message number and quote a passage. The program checks whether the quote comes from that post. It handles irony with varying success, but at least I know which post it read.</p>
+		<p>The model's answer comes back not as an essay but as data: a decision, trade parameters, reasoning and a list of arguments on both sides. The program reads the decision from a JSON field, so it does not guess from a paragraph whether the model wants to buy. I separated order handling into its own service so I can compare the proposal with execution.</p>
+	</section>
+
+	<section class="section">
+		<h2>Two interpretations in one prompt</h2>
+		<p>In October 2026 I read the paper TradingAgents (<a href="https://arxiv.org/abs/2412.20138" target="_blank" rel="noopener">arxiv.org/abs/2412.20138</a>). The authors split the roles: some examine technical data, others sentiment, and separate ones look for arguments for a rise and a fall in price. I liked the second part: there two agents speak who do not know about each other until someone compares them. In mine the same model writes both positions in one prompt and settles the dispute itself. It is not an independent second opinion, but beside every decision you can see the rejected interpretation.</p>
+		<p>The second paper, Can Large Language Models Trade? (<a href="https://arxiv.org/abs/2504.10789" target="_blank" rel="noopener">arxiv.org/abs/2504.10789</a>), suggested a way to judge it: there agents place orders in a fixed format and describe their motives in their own words. Hence two questions: does the bot do what I asked (the decision record answers that), and was it worth asking (only trade history answers that). One does not follow from the other. Even faithful adherence to instructions will not produce a profit if the instructions themselves are wrong.</p>
+	</section>
+
+	<section class="section">
+		<h2>What I do not send the model: the chart or candlestick formations</h2>
+		<p>Until November the model received a chart image. I had a good reason: in one test it read the last price from it to the cent. I had the same price in Python, so I was interested in whether the image changes the decision.</p>
+		<p>On 22 November I went through 16 recorded analyses again in several variants. With the older look of the chart the decision changed in 3 cases out of 16, with the current one in 5 out of 16. Then I sent the same text twice without an image — and in 5 cases out of 16 I got different decisions again. Without that trial I would have attributed five changes to the chart, and with 16 analyses I could not tell its effect apart from ordinary variation in answers. The chart stayed in the dashboard for humans, and the model gets tables of prices and volume.</p>
+		<p>Candlestick formations, the typical patterns of candles, ended the same way. On 8,108 four-hour BTC/USDC candles I tested 13 formations: how often the price moved in the expected direction after 6, 12 and 24 candles against the reference result. The best one did better after six candles, by 8.7 percentage points. But a random winner is easy here: I tested 13 formations over 3 horizons, which is 39 results. Even if no formation works, one may get lucky. So doing better was not enough — the result had to be so clear that chance would find it very hard to imitate. The best formation failed that test too. The code stays in the repository as evidence; the names did not enter the prompts.</p>
+	</section>
+
+	<section class="section">
+		<h2>The history the bot has to remember</h2>
+		<p>Until November the trades were in the database, but the model only got a short summary. Then I found a bug that changed this part of the project.</p>
+		<p>After a position closes I ask the model to judge whether opening it made sense. In the field “Market conditions at the time the position was opened” it received data from the closing moment, sometimes several hours later. It was as if I showed someone an afternoon chart of a decline and asked why they bought Bitcoin in the morning. The program saved the market state at entry, so on 19 November I fixed the source of that data. The mistake was not visible in the comment — both versions sounded equally reasonable — and the comment came back to the model in later analyses.</p>
+		<p>So I turned to what comes back. After a position closes I store in ChromaDB a description of the trade, its outcome, direction, trend strength and exit method; separately the model's assessment. If writing the trade fails, I skip the rule update — otherwise I would see a rule backed by four cases with only three in the database.</p>
+		<p>I search news by words and date, and trades by similarity of meaning. I use embeddings, numeric representations of text, so the history can also surface descriptions of “buyers returning” even when the model had not used the word “bounce”.</p>
+		<p>Since 28 November I add agreement in market conditions. The three best-matching descriptions are not enough — I can land on three successful trades when seven similar ones ended in a loss. So beside the examples the model receives the win rate and average result of a wider group covering cases that match at least half of the conditions.</p>
+		<p>After the first five wins the program looks for repeatable setups. The Brain — the module that extracts rules from closed trades — groups them by direction, market situation, trend strength and exit method. Within a group it requires three wins and at least a 60% success rate. Three wins and two losses qualify, but the rule is stored with its case count; three wins and seven losses do not.</p>
+		<p>Since 15 December a best-practice rule must also have statistical evidence: its wins have to beat the success rate of all closed trades significantly. That is a one-sided binomial upper-tail test with a Holm–Bonferroni correction at <code>α = 0.05</code> across the candidates of that reflection; the baseline needs at least 10 closed trades. The example of eight wins and five losses against a 52% baseline gives p around 0.34 and no longer becomes a rule. Loss, corrective and model-error rules keep their old thresholds. Rules that fail the evidence gate or fall outside their declared regime or ADX bucket are withheld instead of reaching the prompt; the Brain logs separately how many rules were served, withheld for missing evidence and suppressed by scope.</p>
+		<p>I analyse losses and model errors separately. You can make money despite a mistake in the reasoning and then reinforce it as good practice. So the Brain groups errors by type and stated confidence, and new results can retire an earlier rule.</p>
+		<p>The log from 14 December at 05:00 shows the limit: the Brain had 25 trades and one active rule. It passed the rule to the model even though the conditions it was created for did not match the current situation. I know that because I count rules sent and matched separately. The record alone does not show whether the model followed it.</p>
+	</section>
+
+	<section class="section">
+		<h2>Why rewriting sentences did not fix the prompt</h2>
+		<p>The prompt is the whole instruction the bot adds to the data and sends to the model before each analysis: rules, step order, answer format and a glossary. For the first months I treated it like ordinary text that just needed editing.</p>
+		<p>On 6 December I measured how much there was. One request had 1,761 lines, 193,692 characters, 42 sections and 239 rules in bullets. The word HOLD appeared 65 times, “position” 154 times, ATR 89 times and ADX 73 times. The audit of every cycle found the same thing: the same rule written twice, slightly differently, with the model following the older version. I fixed a sentence and the next audit reported a pair: the old and the new variant. It was not a writing problem. Every fix added a new sentence beside the old one.</p>
+		<p>So I changed direction: instead of adding prose, I began moving part of the work from the model into code.</p>
+		<p>First, every rule has one home. The test <code>tests/domain_brain/test_prompt_ownership.py</code> stops the build if a named rule appears in the prompt more than once or a reference points to a missing heading. On the old prompt the test was red; after the rewrite it was green.</p>
+		<p>Second, the arithmetic belongs to Python. Since version 2.13 (commit <code>55ae994</code>, 3 December) the model provides only the scenario inputs: side, entry price, stop-loss level, target, size and its own probability of success. The program computes the rest: number of units, possible profit, possible loss, the fee on both sides, cost of the model call, net expected value and break-even threshold. You can see it in an ordinary cycle from 9 December. The model put the chance of success at 38% in the rising scenario and 42% in the falling one. After subtracting costs both came out negative: −2.30 and −2.42 USD respectively, against a 0.46 USD threshold. It recorded HOLD with confidence 65. I did not have to take its word that the arithmetic was right — Python computed it.</p>
+		<p>Third, claims about the market are checked too. The model describes the structure: higher lows, lower highs, mixed, unclear. Code computes the same from the same candles and stores the comparison beside the answer: what the model said, what the calculation gave and on what basis. It blocks nothing, but the disagreement stays in the record as material for the next audit.</p>
+		<p>Fourth, I removed something the model barely used: the last five decisions injected into every request. That freed about 8,500 characters.</p>
+		<p>The same measurement on 14 December: 1,111 lines, 108,729 characters, 29 sections and 219 rules. Rules fell by 8% and characters by 44%. The prompt is smaller because content left, not because I shortened sentences.</p>
+		<p>I also have to retract my own promise. In October I claimed that removing duplicates would save about 3,500 tokens. When I measured it, the literal repetition was about two sentences, maybe 50 tokens. The mass lay in the amount of material, not in repetition. The only honest way to shrink the prompt is to remove features or move them into code. I kept the features and moved what could be computed.</p>
+		<p>Over that time the prompt version number rose quickly: between 26 November and 12 December from 2.0 to 2.43. On 14 December version 2.44 arrived (commit <code>8f20773</code>): the take-profit rule lives in one place, level roles in <code>key_levels</code> come from the ladder labels rather than the side of the price, and CLOSE must state the invalidation confirmed by a closed candle. The Decision Gate did not change. Every content change gets a new number, and the running bot stays one version behind the repository until I restart the program. So the version number says something about the code, not about what the model actually saw. According to the changelog the new gates take effect at the next deliberate restart — separately on the PC and the phone; the bots were not restarted when the commit landed.</p>
+	</section>
+
+	<section class="section">
+		<h2>How I check that it works</h2>
+		<p>The Semantic Signal dashboard shows the records live: a past trade, the model's comment and active rules. For comparisons over longer periods I added an optional MCP (Model Context Protocol) server through which another AI assistant can read the data. It has three tools: recent decisions, decision statistics by type in a chosen period and searching past trades with similar market conditions. It opens databases read-only — no order can be placed or bot setting changed through this interface.</p>
+		<p>Since 15 December there is also a report that scores recorded EV scenarios on future candles. <code>scripts/ev_outcome_report.py</code> reads the cycle metrics log and, for every LONG or SHORT scenario, checks whether after 24 hours, 3 days and 7 days the price touched the target, the stop or neither. It uses public Binance candles or a frozen candle file, makes no model call and writes nothing to the database. A candle that touches both levels counts as a stop-loss; no resolution because of a data gap or incomplete coverage is <code>missing_data</code>, and unresolved scenarios are excluded from mean <code>p_win</code>, TP rate and Brier score. This is calibration diagnostics, not account P&amp;L: in the first run the PC had 105 analyses with EV and 207 scenarios, and the phone had 56 ETH/USDT analyses and 110 scenarios. At the 24-hour horizon the PC resolved 85 of 102 LONG scenarios (45.9% targets hit, mean <code>p_win</code> 38.9%, Brier 0.261) and 85 of 105 SHORT scenarios (64.7%, 41.9%, 0.282).</p>
+		<p>In tests I use temporary SQLite and ChromaDB databases. I write a fictitious trade into them and check what the program recalls for the model at the next analysis. I can also deliberately return a corrupted answer, simulate an API rate limit or change the completion order of parallel tasks. Here the idea from the third day of the project returns: the whole path from signal to settlement has to be predictable even when something breaks.</p>
+		<p>In December I ran the same tests on a Xiaomi 11T Pro (Android, Termux, Debian 13). 3,551 tests passed in 5 minutes 44 seconds, and fetching 999 candles plus computing 82 indicator series took 32 seconds including compiling part of the calculations. The model still runs through an external API, so the phone does not free the project from that dependency.</p>
+	</section>
+
+	<section class="section">
+		<h2>The result: 304 analyses, 25 trades, +0.65%</h2>
+		<p>In 264 of 304 analyses the model chose HOLD — sometimes holding a position, more often staying in cash. I paid for the processed data in both situations.</p>
+		<p>In the window from 20 September to 6 December 2026 it looks like this:</p>
+		<ul>
+			<li>25 closed trades, 52% profitable (13 winners, 12 losers);</li>
+			<li>a result of +0.65%, or +65.01 USD on 10,000 USDC; after trading fees and assumed slippage are deducted, +0.38% remains according to the benchmark reproduced in the repository;</li>
+			<li>profit from winners exceeds losses 1.58 times; the worst capital drawdown is 0.35%;</li>
+			<li>the best trade made +7.29%, the worst lost 8.68%;</li>
+			<li>model calls cost 8.26 USD (14.8 million tokens sent and 5.8 million received), so after subtracting that cost 56.75 USD remains;</li>
+			<li>the median analysis time was 226 seconds, and one analysis cost 0.0089 USD.</li>
+		</ul>
+		<p>I did not count eight pairs of trades in the <a href="/results/">ledger</a> whose execution could not be confirmed on the exchange or whose entry never happened. This is too small a sample to speak of an edge. Along the way I also changed what data the model received: for most of the period it saw a chart, and for the last two weeks it did not. The account balance will not tell me whether removing the image was right — the 16 analyses from November are more useful to me.</p>
+		<p>The question from the first commit remains: does the model run a position better than I do? For now I know what it does and why. I do not yet have proof that it does it better.</p>
+	</section>
+
+	<div class="cta-box">
+		<p>Source code: <a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">github.com/qrak/LLM_trader</a></p>
+		<p>Dashboard with the analyses: <a href="https://semanticsignal.qrak.org/" target="_blank" rel="noopener">semanticsignal.qrak.org</a></p>
+	</div>
+
+	<div class="disclaimer-box">
+		<strong>Risk notice:</strong> This describes a simulation, not investment advice. Trading is simulated only, and 25 trades are too small a sample to speak of an edge. Trading crypto carries substantial risk. See the <a href="/disclaimer/">full risk disclaimer</a>.
+	</div>
+</ArticleLayout>
+
+<style>
+	.summary {
+		border: 1px solid var(--border-color);
+		border-left: 2px solid var(--accent-cyan);
+		border-radius: 4px;
+		background: var(--bg-raised);
+		padding: 1rem 1.15rem;
+		margin: 1.5rem 0 0.25rem;
+		color: var(--text-muted);
+		font-size: 0.98rem;
+	}
+
+	.summary strong {
+		color: var(--text-main);
+	}
+</style>

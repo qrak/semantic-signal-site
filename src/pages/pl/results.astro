@@ -1,0 +1,299 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import ledger from '../../data/ledger.json';
+import {
+	exitReasonLabel,
+	formatDateRange,
+	formatDayMonth,
+	formatDecimal,
+	formatInt,
+	formatNumber,
+	formatUsd,
+	signedPct,
+	sideLabel,
+	unsignedPct,
+} from '../../i18n.mjs';
+
+const WINDOW = formatDateRange(ledger.window_start, ledger.window_end, 'pl');
+const pct = (value: number) => signedPct(value, 'pl');
+const usd = (value: number) => formatUsd(value, 'pl', { signed: true });
+const price = (value: number) => formatNumber(value, 'pl', { digits: 2 });
+const millions = (value: number) => `${formatDecimal(value / 10 ** 6, 'pl', 1)} mln`;
+
+const bot = ledger.return_pct;
+const hold = ledger.benchmark_pct;
+const SCALE = Math.max(Math.abs(bot), Math.abs(hold)) || 1;
+const barWidth = (value: number) => Math.min(100, (Math.abs(value) / SCALE) * 50);
+
+const TRADES = ledger.trades.map((trade) => ({
+	when: formatDayMonth(trade.when, 'pl', { short: true }),
+	side: sideLabel(trade.direction, 'pl'),
+	pnl: trade.pnl_pct === null ? '—' : pct(Number(trade.pnl_pct)),
+	exit: exitReasonLabel(trade.reason, 'pl'),
+	excluded: trade.pnl_pct === null,
+}));
+
+const ROWS = [
+	['Policzone transakcje', formatInt(ledger.counted_trades, 'pl')],
+	['Pary wyłączone ze statystyk', formatInt(ledger.excluded_trades, 'pl')],
+	['Wygrane / przegrane', `${formatInt(ledger.winners, 'pl')} / ${formatInt(ledger.losers, 'pl')}`],
+	['Skuteczność', unsignedPct(ledger.win_rate_pct, 'pl')],
+	['Wynik symulowanego kapitału', `${pct(bot)} (${usd(ledger.return_usd)} bez uwzględnienia opłat)`],
+	['Współczynnik zysku', formatDecimal(ledger.profit_factor, 'pl', 2)],
+	['Sharpe / Sortino', `${formatDecimal(ledger.sharpe, 'pl', 2)} / ${formatDecimal(ledger.sortino, 'pl', 2)}`],
+	['Maksymalne obsunięcie', pct(ledger.max_drawdown_pct)],
+	['Najlepsza / najgorsza transakcja', `${pct(ledger.best_trade_pct)} / ${pct(ledger.worst_trade_pct)}`],
+	['Koszt inferencji', `${formatUsd(ledger.inference_usd, 'pl')} (${millions(ledger.tokens_in)} wejściowych / ${millions(ledger.tokens_out)} wyjściowych tokenów)`],
+	['Wynik netto po koszcie inferencji', usd(ledger.net_after_inference_usd)],
+	['Analizy', `${formatInt(ledger.cycles, 'pl')} cykle · mediana ${formatDecimal(ledger.cycle_latency_median_s, 'pl', 1)} s`],
+];
+---
+
+<ArticleLayout
+	title="Wyniki — papierowy rejestr | Semantic Signal"
+	description={`Papierowy rejestr bota z ${ledger.window_days} dni: ${ledger.counted_trades} policzonych transakcji BTC/USDC, ${pct(bot)} wobec ${pct(hold)} przy kupnie i trzymaniu, ${formatUsd(ledger.inference_usd, 'pl')} kosztu modelu — plus każde zastrzeżenie, które należy do tych liczb.`}
+	meta="Wyniki"
+	wide={true}
+>
+	<span slot="title">Papierowy rejestr</span>
+	<p slot="subtitle" class="subtitle">
+		{WINDOW} · BTC/USDC · świece 4h · {formatInt(ledger.capital_usdc, 'pl')} USDC symulowanego kapitału.
+	</p>
+
+	<section class="section">
+		<p class="summary">
+			Na {ledger.counted_trades} symulowanych transakcjach bot wypracował <strong>{pct(bot)}</strong> ({usd(ledger.return_usd)}).
+			Brakuje większości opłat transakcyjnych. W tym samym okresie bitcoin zmienił się z {price(ledger.benchmark_start)} na {price(ledger.benchmark_end)} USDC ({pct(hold)}).
+		</p>
+
+		<figure class="compare">
+			<figcaption>To samo okno, to samo aktywo, jedna skala wyśrodkowana na zerze</figcaption>
+			{[bot, hold].map((value, i) => (
+				<div class="bar-row">
+					<span class="bar-label">{i === 0 ? 'Bot' : 'Trzymanie BTC'}</span>
+					<span class="bar-track">
+						{value !== 0 && <span class={`bar bar-${value > 0 ? 'up' : 'down'}`} style={`width:${barWidth(value)}%`}></span>}
+					</span>
+					<span class:list={['bar-value', { up: value > 0, down: value < 0 }]}>{pct(value)}</span>
+				</div>
+			))}
+		</figure>
+
+		<p class="note">
+			Bot może przeczekać spadek albo zarobić na pozycji krótkiej. Kto trzyma bitcoina, pozostaje wystawiony na ryzyko przez cały czas.
+		</p>
+	</section>
+
+	<section class="section">
+		<h2>Liczby</h2>
+		<p>
+			Każdą liczbę tutaj renderuje się z jednej zamrożonej kopii plików działania bota —{' '}
+			<code>statistics.json</code>, <code>api_costs.json</code>, <code>trade_history.db</code> i{' '}
+			<code>metrics/cycles.jsonl</code> — plus jedno publiczne zapytanie do Binance o świece (klines) na potrzeby porównania.
+			Nic nie jest wpisywane ręcznie.
+		</p>
+
+		<table class="ledger">
+			<tbody>
+				{ROWS.map(([label, value]) => (
+					<tr><th scope="row">{label}</th><td>{value}</td></tr>
+				))}
+			</tbody>
+		</table>
+	</section>
+
+	<section class="section">
+		<h2 id="trade-notes">Uwagi o transakcjach</h2>
+		<p>
+			Bot zapisał {TRADES.length} uwag. Z tego {TRADES.filter(t => !t.excluded).length} pokazuje wynik, a {TRADES.filter(t => t.excluded).length} opisuje wyłączone wypełnienia.
+			Sumy powyżej pochodzą z rejestru, a nie z liczenia tych uwag.
+		</p>
+		<table class="trades">
+			<thead>
+				<tr><th scope="col">Zamknięta</th><th scope="col">Kierunek</th><th scope="col">Wynik</th><th scope="col">Wyjście</th></tr>
+			</thead>
+			<tbody>
+				{TRADES.map((trade) => (
+					<tr>
+						<td data-label="closed">{trade.when}</td>
+						<td data-label="side">{trade.side}</td>
+						<td data-label="result" class={trade.excluded ? '' : trade.pnl.startsWith('+') ? 'up' : 'down'}>{trade.pnl}</td>
+						<td data-label="exit">{trade.exit}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</section>
+
+	<section class="section">
+		<h2>Czego to nie dowodzi</h2>
+		<ul>
+			<li>
+				<strong>Mała próba.</strong> {ledger.counted_trades} transakcji na jednym instrumencie w ciągu {ledger.window_days} dni nie powie nam, czy strategia będzie dalej działać.
+			</li>
+			<li>
+				<strong>Opłat transakcyjnych prawie w ogóle nie ma.</strong> W całej zamrożonej migawce tylko jeden wiersz zlecenia zapisał opłatę, więc {usd(ledger.return_usd)} to kwota brutto, przed kosztami handlu. Przy skonfigurowanej stawce 0,075&nbsp;% za stronę wejście i wyjście zabrałyby z tego dużą część. Benchmark odtworzony w repozytorium nalicza 0,075&nbsp;% opłaty i 0,05-procentowy poślizg za stronę; na tych samych 25 zamkniętych transakcjach daje +0,38&nbsp;% netto po tych kosztach.
+			</li>
+			<li>
+				<strong>{ledger.excluded_trades} par wyłączono celowo</strong> — to wypełnienia, których nie dało się zweryfikować wobec prawdziwego rynku, albo wejścia, które nigdy się nie wykonały. Zostają w historii wykonania, ale nie w statystykach ani w pamięci, z której uczy się bot.
+			</li>
+			<li>
+				<strong>To papierowy rejestr.</strong> Wykonawca dociera do sieci testowej giełdy, nigdy do prawdziwych środków.
+			</li>
+		</ul>
+	</section>
+
+	<section class="section">
+		<h2>Odtwórz to</h2>
+		<p>
+			Uruchom z katalogu głównego repozytorium, korzystając z <a href={`https://github.com/qrak/LLM_trader/tree/master/results/${ledger.snapshot_at}`}>zamrożonej migawki</a>:
+		</p>
+		<pre><code>python scripts/results_report.py --data-dir results/{ledger.snapshot_at}</code></pre>
+		<p class="note">
+			Przeczytaj, <a href="/pl/articles/measurement/">jak działa raport</a>, albo obejrzyj następny cykl w <a href="https://semanticsignal.qrak.org">panelu</a>.
+		</p>
+	</section>
+</ArticleLayout>
+
+<style>
+	.summary {
+		font-size: 1.08rem;
+		line-height: 1.65;
+		max-width: 64ch;
+	}
+
+	.compare {
+		margin: 2rem 0 1.5rem;
+		padding: 1.25rem 1.25rem 1.4rem;
+		border: 1px solid var(--border-color);
+		border-radius: 4px;
+	}
+
+	.compare figcaption {
+		font-size: 0.82rem;
+		color: var(--text-dim);
+		margin-bottom: 1rem;
+	}
+
+	.bar-row {
+		display: grid;
+		grid-template-columns: 7.5rem 1fr 5rem;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.3rem 0;
+	}
+
+	.bar-label {
+		font-size: 0.9rem;
+		color: var(--text-muted);
+	}
+
+	.bar-track {
+		position: relative;
+		display: block;
+		height: 18px;
+		background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--border-strong) calc(50% - 0.5px), var(--border-strong) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+	}
+
+	.bar {
+		position: absolute;
+		top: 0;
+		height: 100%;
+		min-width: 2px;
+		border-radius: 1px;
+	}
+
+	.bar-up {
+		left: 50%;
+		background: var(--accent-emerald);
+	}
+
+	.bar-down {
+		right: 50%;
+		background: var(--accent-danger);
+	}
+
+	.bar-value {
+		font-size: 0.92rem;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.up {
+		color: var(--accent-emerald);
+	}
+
+	.down {
+		color: var(--accent-danger);
+	}
+
+	.note {
+		font-size: 0.9rem;
+		color: var(--text-dim);
+	}
+
+	.ledger {
+		font-size: 0.95rem;
+		margin: 1.25rem 0;
+	}
+
+	.ledger th,
+	.trades th,
+	.trades td {
+		padding: 0.5rem 0.7rem;
+	}
+
+	.ledger th {
+		font-weight: 400;
+		color: var(--text-muted);
+		width: 42%;
+	}
+
+	.trades {
+		font-size: 0.93rem;
+		margin: 1.1rem 0;
+	}
+
+	.trades td:nth-child(1),
+	.trades td:nth-child(2) {
+		color: var(--text-muted);
+		white-space: nowrap;
+	}
+
+	@media (max-width: 640px) {
+		.bar-row {
+			grid-template-columns: 6.5rem 1fr 4.2rem;
+			gap: 0.5rem;
+		}
+
+		.trades thead {
+			display: none;
+		}
+
+		.trades tr {
+			display: grid;
+			grid-template-columns: 1fr auto;
+			gap: 0 1rem;
+			padding: 0.6rem 0;
+			border-bottom: 1px solid var(--border-color);
+		}
+
+		.trades td {
+			border: 0;
+			padding: 0.1rem 0.2rem;
+		}
+
+		.trades td[data-label="closed"] {
+			font-weight: 600;
+			color: var(--text-main);
+		}
+
+		.trades td[data-label="result"] { font-weight: 600; }
+
+		.trades td[data-label="side"],
+		.trades td[data-label="exit"] {
+			font-size: 0.85rem;
+			color: var(--text-dim);
+		}
+	}
+</style>

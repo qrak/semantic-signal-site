@@ -1,0 +1,118 @@
+---
+import ArticleLayout from '../../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="Jak powstawał LLM_trader. Rok pracy nad botem, który sam podejmuje decyzje — Semantic Signal"
+	description="Od pierwszego commita do 304 analiz: co czyta model, jak zmieniały się pamięć i prompt, co nie przeszło testów i dlaczego 25 transakcji to jeszcze nie przewaga. Opis symulacji, nie porada inwestycyjna."
+	meta="Artykuł · grudzień 2026"
+>
+	<span slot="title">Jak powstawał LLM_trader. Rok pracy nad botem, który sam podejmuje decyzje</span>
+	<p slot="subtitle" class="subtitle">Opisuję symulację, nie udzielam porad inwestycyjnych.</p>
+
+	<p>21 grudnia 2025 roku zapisałem w repozytorium pierwszy commit. Chciałem sprawdzić jedno: czy model językowy potrafi poprowadzić transakcję, a nie tylko odpowiedzieć na pytanie o cenę.</p>
+	<p>Zapytać model o cenę jest łatwo: dostaję akapit z prognozą. Prowadzenie transakcji wymaga więcej: ceny kupna, poziomu stop-loss (ceny, po której zamykam stratną pozycję), wydarzeń od otwarcia i bieżących wiadomości. Bez tego model mówi o rynku, a nie o mojej transakcji.</p>
+	<p>Dlatego pierwszy dzień poświęciłem na wyszukiwanie wiadomości i zapis stanu konta. Trzeciego dnia dopisałem atrapę: zamiast czekać na odpowiedź z API, mogłem podstawić gotową. Chciałem raz przejść drogę od sygnału do rozliczenia i mieć pewność, że zawsze przebiega tak samo.</p>
+	<p>Rok później atrapa nadal jest w kodzie, a ja dalej nie wiem, czy model radzi sobie lepiej niż ja. Mam natomiast program, który co cztery godziny zbiera dane, przeszukuje własną historię, podejmuje decyzję i zostawia zapis na tyle kompletny, żeby dało się go sprawdzić.</p>
+	<p class="summary"><strong>W skrócie:</strong> od 20 września do 6 grudnia 2026 roku bot zapisał 304 analizy i zamknął 25 transakcji. Zarobił 0,65 % na 10 000 USDC, a wywołania modeli kosztowały 8,26 dolara. W tym samym czasie bitcoin stracił 42,9 %. To za mała próba, żeby mówić o przewadze.</p>
+
+	<section class="section">
+		<h2>Co musi wiedzieć model, żeby cokolwiek zdecydować</h2>
+		<p>Na parze BTC/USDC wirtualny kapitał startowy to 10 000 USDC, czyli cyfrowych dolarów. Ceny transakcji pochodzą z giełdy, a każda strona kosztuje w symulacji 0,075 % wartości zlecenia.</p>
+		<p>Kiedy zamyka się świeca, program pobiera przez bibliotekę CCXT 999 czterogodzinnych świec: ceny otwarcia, najwyższą, najniższą, zamknięcia i wolumen, czyli liczbę sprzedanych jednostek. Do tego zbiera ostatnie transakcje i arkusz zleceń, czyli oczekujące oferty kupna i sprzedaży. Z tego liczy w Pythonie zmienność, siłę trendu i lokalne szczyty oraz dołki; 65 funkcji wskaźników liczy Numba, kompilator przyspieszający Pythona.</p>
+		<p>Wskaźniki nie mówią, czy warto wejść — do tego potrzebne są wiadomości i stan konta. I tu zaczął się problem na kolejne miesiące: dobór materiału.</p>
+		<p>14 grudnia o piątej rano program pobrał z trzech kanałów RSS 92 teksty. Po sprawdzeniu dat zostało 55, do bazy trafiło 13. Z nich wybiera artykuły do analizy: jeśli bitcoin jest w tytule, tekst ma większą szansę trafić do zestawienia niż gdy ktoś wspomniał o nim raz przy innej walucie.</p>
+		<p>Sam znacznik waluty w mediach społecznościowych niewiele mówi. Drugi wpis z porannego zestawu miał znacznik bitcoina, a dotyczył badań obyczajowych w USA i Japonii. Jeśli model twierdzi, że autorzy wpisów spodziewają się wzrostu albo spadku kursu, ma wskazać numer wiadomości i przytoczyć fragment. Program sprawdza, czy cytat pochodzi z tego wpisu. Z ironią radzi sobie różnie, ale przynajmniej wiem, który wpis czytał.</p>
+		<p>Odpowiedź modelu wraca nie jako esej, tylko jako dane: decyzja, parametry transakcji, uzasadnienie i lista argumentów po obu stronach. Decyzję program odczytuje z pola JSON, więc nie zgaduje z akapitu, czy model chce kupić. Obsługę zleceń wydzieliłem do osobnej usługi, żeby porównać propozycję z wykonaniem.</p>
+	</section>
+
+	<section class="section">
+		<h2>Dwie interpretacje w jednym zapytaniu</h2>
+		<p>W październiku 2026 roku przeczytałem pracę TradingAgents (<a href="https://arxiv.org/abs/2412.20138" target="_blank" rel="noopener">arxiv.org/abs/2412.20138</a>). Autorzy rozdzielili role: jedni badają dane techniczne, inni nastroje, a osobni szukają argumentów za wzrostem i spadkiem ceny. Spodobało mi się to drugie: u nich mówią dwaj agenci, którzy nie wiedzą o sobie, dopóki ktoś ich nie zestawi. U mnie oba stanowiska pisze ten sam model w jednym zapytaniu i sam rozstrzyga spór. To nie niezależna druga opinia, ale przy każdej decyzji widać odrzuconą interpretację.</p>
+		<p>Druga praca, Can Large Language Models Trade? (<a href="https://arxiv.org/abs/2504.10789" target="_blank" rel="noopener">arxiv.org/abs/2504.10789</a>), podsunęła mi sposób oceny: agenci składają tam zlecenia w ustalonym formacie i opisują motywy własnymi słowami. Stąd dwa pytania: czy bot robi to, o co go prosiłem (odpowiada zapis decyzji) i czy warto było o to prosić (odpowiada historia transakcji). Jedno nie wynika z drugiego. Nawet wierne trzymanie się instrukcji nie da zysku, jeśli sama instrukcja jest zła.</p>
+	</section>
+
+	<section class="section">
+		<h2>Czego nie wysyłam modelowi: wykresu ani formacji świecowych</h2>
+		<p>Do listopada model dostawał obrazek wykresu. Miałem dobry powód: w jednym z testów odczytał z niego ostatnią cenę z dokładnością do centa. Tę samą cenę miałem w Pythonie, więc interesowało mnie, czy obraz zmienia decyzję.</p>
+		<p>22 listopada podszedłem do 16 zapisanych analiz jeszcze raz, w kilku wariantach. Ze starszym wyglądem wykresu decyzja zmieniała się w 3 przypadkach na 16, z obecnym w 5 na 16. Potem wysłałem dwa razy ten sam tekst, bez obrazka — i też w 5 przypadkach na 16 dostałem inne decyzje. Bez tej próby przypisałbym pięć zmian wykresowi, a przy 16 analizach nie potrafiłem odróżnić jego wpływu od zwykłej zmienności odpowiedzi. Wykres został w panelu dla ludzi, a model dostaje tabele cen i wolumenu.</p>
+		<p>Podobnie skończyły się formacje świecowe, czyli typowe układy świec. Na 8108 czterogodzinnych świecach BTC/USDC sprawdziłem 13 formacji: jak często kurs szedł w oczekiwanym kierunku po 6, 12 i 24 świecach wobec wyniku odniesienia. Najlepsza wypadła po sześciu świecach, o 8,7 punktu procentowego lepiej. Łatwo tu jednak o przypadkowego zwycięzcę: sprawdziłem 13 formacji na 3 okresach, czyli 39 wyników. Nawet gdy żadna formacja nie działa, którejś może się poszczęścić. Dlatego nie wystarczyło wypaść lepiej — wynik musiał być tak wyraźny, żeby przypadkowi było bardzo trudno go naśladować. Najlepsza formacja i tego warunku nie spełniła. Kod został w repozytorium jako dowód, nazwy nie weszły do zapytań.</p>
+	</section>
+
+	<section class="section">
+		<h2>Historia, którą bot ma pamiętać</h2>
+		<p>Do listopada transakcje były w bazie, ale model dostawał z nich krótkie podsumowanie. Potem znalazłem błąd, który zmienił tę część projektu.</p>
+		<p>Po zamknięciu pozycji proszę model o ocenę, czy otwarcie miało sens. W rubryce „Warunki rynkowe w chwili otwarcia pozycji” dostawał dane z chwili zamknięcia, czasem kilka godzin późniejsze. To tak, jakbym po południu pokazał komuś wykres ze spadkiem i zapytał, dlaczego rano kupił bitcoina. Program zapisywał stan rynku przy otwarciu, więc 19 listopada poprawiłem źródło tych danych. Pomyłki nie było widać po komentarzu — w obu wersjach brzmiał równie rozsądnie, a wracał do modelu przy kolejnych analizach.</p>
+		<p>Dlatego zająłem się tym, co wraca. Po zamknięciu pozycji zapisuję w ChromaDB opis transakcji, jej wynik, kierunek, siłę trendu i sposób wyjścia; osobno ocenę modelu. Jeśli zapis transakcji się nie powiedzie, pomijam aktualizację reguł — inaczej zobaczyłbym regułę popartą czterema przypadkami, mając w bazie trzy.</p>
+		<p>Wiadomości wyszukuję po słowach i dacie, a transakcje po podobieństwie znaczeń. Korzystam z embeddingów, liczbowych reprezentacji tekstu, dzięki czemu w historii znajdą się też opisy „powrotu kupujących”, choć model nie użył wtedy słowa „odbicie”.</p>
+		<p>Od 28 listopada dokładam zgodność warunków rynkowych. Trzy najlepiej dopasowane opisy to za mało — mogę trafić na trzy udane transakcje, gdy siedem podobnych zakończyło się stratą. Dlatego obok przykładów model dostaje odsetek wygranych i średni wynik szerszej grupy obejmującej przypadki zgodne co najmniej w połowie warunków.</p>
+		<p>Po pierwszych pięciu wygranych program szuka powtarzalnych układów. Brain — moduł, który wyciąga reguły z zamkniętych transakcji — grupuje je według kierunku, sytuacji na rynku, siły trendu i sposobu wyjścia. W grupie wymaga trzech wygranych i co najmniej 60 % skuteczności. Trzy wygrane i dwie straty się kwalifikują, ale reguła zapisuje się z liczbą przypadków; trzy wygrane i siedem strat nie.</p>
+		<p>Od 15 grudnia reguła dobrej praktyki musi też mieć dowód statystyczny: jej wygrane muszą istotnie przewyższać skuteczność wszystkich zamkniętych transakcji. To jednostronny test dwumianowy z poprawką Holma–Bonferroniego na poziomie <code>α = 0.05</code> dla kandydatów z danej refleksji; baza musi mieć co najmniej 10 zamkniętych transakcji. Przykład ośmiu wygranych i pięciu strat przy bazowej skuteczności 52 % daje p około 0,34 i nie zostaje regułą. Reguły strat, korekt i błędów modelu zachowują dawne progi. Reguły, które nie przejdą progu dowodowego albo dotyczą innego reżimu lub koszyka ADX niż bieżący stan, są wstrzymywane i nie trafiają do zapytania; Brain zapisuje osobno liczby reguł wysłanych, wstrzymanych z braku dowodów i pominiętych z powodu zakresu.</p>
+		<p>Osobno analizuję straty i błędy modelu. Można zarobić mimo pomyłki w uzasadnieniu, a potem utrwalić ją jako dobrą praktykę. Dlatego Brain grupuje błędy według rodzaju i deklarowanej pewności, a nowe wyniki mogą wycofać wcześniejszą regułę.</p>
+		<p>Dziennik z 14 grudnia, godzina 5.00 pokazuje ograniczenie: Brain miał 25 transakcji i jedną aktywną regułę. Przekazał ją modelowi, choć warunki, dla których powstała, nie odpowiadały bieżącej sytuacji. Wiem o tym, bo osobno liczę reguły wysłane i dopasowane. Z samego zapisu nie wynika, czy model się nią kierował.</p>
+	</section>
+
+	<section class="section">
+		<h2>Dlaczego przepisywanie zdań nie naprawiło promptu</h2>
+		<p>Prompt to cała instrukcja, którą bot dokłada do danych i wysyła modelowi przed każdą analizą: zasady, kolejność kroków, format odpowiedzi i słownik pojęć. Przez pierwsze miesiące traktowałem go jak zwykły tekst, który wystarczy poprawiać.</p>
+		<p>6 grudnia zmierzyłem, ile tego jest. Jedno żądanie miało 1761 linii, 193 692 znaki, 42 sekcje i 239 reguł w punktach. Słowo HOLD pojawiało się w nim 65 razy, „position” 154 razy, ATR 89 razy, ADX 73 razy. Audyt każdego cyklu znajdował to samo: tę samą zasadę zapisaną dwa razy, trochę inaczej, a model kierujący się starą wersją. Poprawiałem zdanie, a następny audyt zgłaszał parę: stary i nowy wariant. To nie był problem pisania. Każda poprawka dokładała nowe zdanie obok starego.</p>
+		<p>Więc zmieniłem kierunek: zamiast dopisywać prozę, zacząłem przenosić część pracy z modelu do kodu.</p>
+		<p>Po pierwsze, każda zasada ma jedno miejsce. Test <code>tests/domain_brain/test_prompt_ownership.py</code> przerywa budowanie, jeśli nazwana reguła występuje w prompcie więcej niż raz albo odwołanie wskazuje nieistniejący nagłówek. Na starym prompcie ten test był czerwony, po przepisaniu — zielony.</p>
+		<p>Po drugie, arytmetyka należy do Pythona. Od wersji 2.13 (commit <code>55ae994</code>, 3 grudnia) model podaje tylko dane scenariusza: stronę, cenę wejścia, poziom stop-loss, cel, wielkość i własne prawdopodobieństwo sukcesu. Resztę liczy program: liczbę jednostek, możliwy zysk, możliwą stratę, opłatę za obie strony, koszt wywołania modelu, oczekiwaną wartość netto i próg opłacalności. Można to zobaczyć w zwykłym cyklu z 9 grudnia. Model ocenił szansę na sukces w scenariuszu wzrostowym na 38 %, a w spadkowym na 42 %. Po odjęciu kosztów oba wychodziły na minus: odpowiednio 2,30 i 2,42 dolara, przy progu 0,46 dolara. Zapisał HOLD z pewnością 65. Nie musiałem mu wierzyć na słowo, że rachunek się zgadza — policzył go Python.</p>
+		<p>Po trzecie, deklaracje o rynku też są sprawdzane. Model opisuje strukturę: wyższe dołki, niższe szczyty, mieszana, niejasna. Kod liczy to samo z tych samych świec i zapisuje obok odpowiedzi wynik porównania: co powiedział model, co wyszło z obliczeń i na jakiej podstawie. Niczego nie blokuje, ale rozbieżność zostaje w zapisie jako materiał do następnego audytu.</p>
+		<p>Po czwarte, usunąłem coś, czego model prawie nie używał: ostatnie pięć decyzji wstrzykiwane do każdego zapytania. Zwolniło to około 8500 znaków.</p>
+		<p>Ten sam pomiar 14 grudnia: 1111 linii, 108 729 znaków, 29 sekcji i 219 reguł. Reguł ubyło 8 %, a znaków 44 %. Prompt jest mniejszy, bo ubyło treści, nie dlatego że skróciłem zdania.</p>
+		<p>Muszę przy tym cofnąć własną obietnicę. W październiku twierdziłem, że usunięcie duplikatów da około 3500 tokenów oszczędności. Kiedy zmierzyłem, dosłownego powtórzenia było około dwóch zdań, może 50 tokenów. Masa leżała w ilości materiału, nie w powtórzeniach. Jedyny uczciwy sposób zmniejszenia promptu to usunięcie funkcji albo przeniesienie ich do kodu. Funkcje zatrzymałem, przeniosłem to, co dało się policzyć.</p>
+		<p>Przez ten czas numer wersji promptu rósł szybko: między 26 listopada a 12 grudnia od 2.0 do 2.43. 14 grudnia doszła wersja 2.44 (commit <code>8f20773</code>): reguła take-profit jest w jednym miejscu, role poziomów w <code>key_levels</code> biorą się z etykiet drabinki, a nie ze strony ceny, a CLOSE musi wskazać unieważnienie potwierdzone zamkniętą świecą. Bramka decyzji się nie zmieniła. Każda zmiana treści dostaje nowy numer, a działający bot zostaje o wersję za repozytorium, dopóki nie zrestartuję programu. Numer wersji mówi więc o kodzie, a nie o tym, co model faktycznie widział. Według changelogu nowe progi wejdą w życie przy następnym świadomym restarcie — na PC i telefonie osobno; w chwili commita boty nie były restartowane.</p>
+	</section>
+
+	<section class="section">
+		<h2>Jak sprawdzam, że to działa</h2>
+		<p>Panel Semantic Signal pokazuje zapisy na bieżąco: dawną transakcję, komentarz modelu i aktywne reguły. Do porównań na dłuższym odcinku dorobiłem opcjonalny serwer MCP (Model Context Protocol), przez który inny asystent AI może czytać te dane. Ma trzy narzędzia: ostatnie decyzje, statystykę decyzji według rodzaju w wybranym okresie i wyszukiwanie dawnych transakcji o podobnych warunkach rynkowych. Otwiera bazy wyłącznie do odczytu — przez ten interfejs nie da się złożyć zlecenia ani zmienić ustawień bota.</p>
+		<p>Od 15 grudnia mam też raport, który rozlicza zapisane scenariusze EV na przyszłych świecach. <code>scripts/ev_outcome_report.py</code> czyta dziennik cykli i dla każdego scenariusza LONG lub SHORT sprawdza, czy po 24 godzinach, 3 dniach i 7 dniach cena dotknęła celu, stopu, czy żadnego z nich. Korzysta z publicznych świec Binance albo z zamrożonego pliku świec, nie woła modelu i niczego nie zapisuje do bazy. Świeca, która dotknie obu poziomów, liczy się jako stop-loss; brak rozstrzygnięcia z powodu luki w danych albo niepełnego pokrycia to <code>missing_data</code>, a nierozstrzygnięte scenariusze są wykluczone ze średniej <code>p_win</code>, odsetka trafionych celów i wyniku Brier. To diagnostyka kalibracji, nie wynik konta: w pierwszym przebiegu PC miał 105 analiz z EV i 207 scenariuszy, a telefon 56 analiz ETH/USDT i 110 scenariuszy. Na 24-godzinnym horyzoncie na PC rozstrzygnęło się 85 z 102 scenariuszy LONG (45,9 % trafionych celów, średnie <code>p_win</code> 38,9 %, Brier 0,261) i 85 ze 105 SHORT (64,7 %, 41,9 %, 0,282).</p>
+		<p>W testach używam tymczasowych baz SQLite i ChromaDB. Zapisuję w nich fikcyjną transakcję i sprawdzam, co program przypomni modelowi przy następnej analizie. Mogę też celowo zwrócić uszkodzoną odpowiedź, zasymulować limit zapytań do API albo zmienić kolejność kończenia zadań wykonywanych równolegle. Tu wraca pomysł z trzeciego dnia projektu: cała droga od sygnału do rozliczenia musi być przewidywalna także wtedy, gdy coś się psuje.</p>
+		<p>W grudniu uruchomiłem te same testy na Xiaomi 11T Pro (Android, Termux, Debian 13). 3551 testów przeszło w 5 minut 44 sekundy, a pobranie 999 świec i policzenie 82 serii wskaźników zajęło 32 sekundy razem z kompilacją części obliczeń. Model nadal działa przez zewnętrzne API, więc telefon nie uwalnia projektu od tej zależności.</p>
+	</section>
+
+	<section class="section">
+		<h2>Wynik: 304 analizy, 25 transakcji, +0,65 %</h2>
+		<p>W 264 z 304 analiz model wybrał HOLD — czasem utrzymanie pozycji, częściej pozostanie przy gotówce. Za przetworzone dane płaciłem w obu sytuacjach.</p>
+		<p>W oknie od 20 września do 6 grudnia 2026 roku wygląda to tak:</p>
+		<ul>
+			<li>25 zamkniętych transakcji, 52 % zyskownych (13 wygranych, 12 przegranych);</li>
+			<li>wynik +0,65 %, czyli +65,01 dolara na 10 000 USDC; po odjęciu opłat transakcyjnych i założonego poślizgu zostaje +0,38 % według benchmarku odtworzonego w repozytorium;</li>
+			<li>zysk z wygranych przewyższa straty 1,58 raza; najgorsze obsunięcie kapitału to 0,35 %;</li>
+			<li>najlepsza transakcja dała +7,29 %, najgorsza straciła 8,68 %;</li>
+			<li>wywołania modeli kosztowały 8,26 dolara (14,8 mln tokenów wysłanych i 5,8 mln odebranych), więc po odjęciu tego kosztu zostaje 56,75 dolara;</li>
+			<li>mediana czasu analizy wynosiła 226 sekund, a jedna analiza kosztowała 0,0089 dolara.</li>
+		</ul>
+		<p>Do <a href="/pl/results/">rejestru</a> nie wliczyłem ośmiu par transakcji, których wykonania nie dało się potwierdzić na giełdzie albo których wejście nigdy nie nastąpiło. To za mała próba, żeby mówić o przewadze. Po drodze zmieniałem też dane, które dostawał model: przez większość okresu oglądał wykres, a przez ostatnie dwa tygodnie już nie. Z salda konta nie dowiem się, czy dobrze zrobiłem, usuwając obraz — bardziej przydaje mi się 16 analiz z listopada.</p>
+		<p>Zostaje pytanie z pierwszego commita: czy model prowadzi pozycję lepiej niż ja? Na razie wiem, co robi i dlaczego. Nie mam jeszcze dowodu, że robi to lepiej.</p>
+	</section>
+
+	<div class="cta-box">
+		<p>Kod źródłowy: <a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">github.com/qrak/LLM_trader</a></p>
+		<p>Panel z analizami: <a href="https://semanticsignal.qrak.org/" target="_blank" rel="noopener">semanticsignal.qrak.org</a></p>
+	</div>
+
+	<div class="disclaimer-box">
+		<strong>Uwaga o ryzyku:</strong> To opis symulacji, a nie porada inwestycyjna. Handel jest wyłącznie symulowany, a 25 transakcji to za mała próba, żeby mówić o przewadze. Handel kryptowalutami wiąże się z dużym ryzykiem. Zobacz <a href="/pl/disclaimer/">pełne zastrzeżenie ryzyka</a>.
+	</div>
+</ArticleLayout>
+
+<style>
+	.summary {
+		border: 1px solid var(--border-color);
+		border-left: 2px solid var(--accent-cyan);
+		border-radius: 4px;
+		background: var(--bg-raised);
+		padding: 1rem 1.15rem;
+		margin: 1.5rem 0 0.25rem;
+		color: var(--text-muted);
+		font-size: 0.98rem;
+	}
+
+	.summary strong {
+		color: var(--text-main);
+	}
+</style>

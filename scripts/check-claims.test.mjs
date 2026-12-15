@@ -87,6 +87,27 @@ const cases = [
 		},
 		problem: 'a superseded return typed into a live page must fail',
 	},
+	{
+		name: 'rounded-article-pl',
+		built: true,
+		mutate: (dir) => {
+			cpSync(join(repo, 'dist'), join(dir, 'dist'), { recursive: true });
+			const page = join(dir, 'dist/pl/articles/index.html');
+			writeFileSync(page, readFileSync(page, 'utf8').replace(/([+−]\d+,\d)\d\u00a0%/g, '$1\u00a0%'));
+		},
+		expect: (r) => r.code === 1 && r.output.includes('dist/pl/articles/index.html: no rendered return'),
+		problem: 'the Polish article index must show both returns at full precision with a decimal comma',
+	},
+	{
+		name: 'typed-figure-pl',
+		mutate: (dir) => {
+			writeFileSync(
+				join(dir, 'src/pages/pl/index.astro'),
+				`${readFileSync(join(dir, 'src/pages/pl/index.astro'), 'utf8')}\n<p>+0,71\u00a0%</p>\n`,
+			);
+		},
+		problem: 'a superseded return typed into a Polish live page must fail',
+	},
 ];
 
 let failures = 0;

@@ -14,7 +14,7 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 <ArticleLayout
 	title="The Full Story & Technology — Semantic Signal"
 	description="The complete engineering history of an open-source LLM crypto bot: real commit dates, the indicator engine, deterministic risk limits, and a status report. Trades simulated capital by default."
-	meta="Story · last updated 14 December 2026"
+	meta="Story · last updated 15 December 2026"
 >
 	<span slot="title">A trading bot that reads the market, keeps a memory of its trades, and learns from the closed ones</span>
 	<p slot="subtitle" class="subtitle">The engineering history of an open-source LLM crypto bot — first commit 21 December 2025.</p>
@@ -93,6 +93,13 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 						<p>28 Nov: recalled trades are ranked by how many of their entry conditions match today's setup, and the news archive starts keeping the articles a decision was made on. 5 Dec: paper mode becomes real — when the executor is off, stop, target and analysis closes are booked locally at the price the bot read, with the configured fee charged on entry and exit; before that the bot logged “NOTHING booked locally” and left the position open for ever. 6 Dec: the dashboard is rebuilt around a push model. 9 Dec: the single <code>config.ini</code> is split into four subsystem files with templates, and the Meta Model API arrives. 10 Dec: prompt v2.39–v2.41 put every number into one MARKET DATA layout, move the history into the user prompt and give the static system prompt a data dictionary; on 55 replayed cycles the reading quiz went from 795 to 878 correct answers out of 880.</p>
 					</div>
 				</div>
+				<div class="timeline-item">
+					<div class="timeline-dot"></div>
+					<div class="timeline-content">
+						<h3>Phase 9 — 14–15 December 2026: prompt v2.44, rules with evidence, and an EV outcome report</h3>
+						<p>14 Dec: prompt v2.44 (<code>8f20773</code>) puts the take-profit rule in one place, takes <code>key_levels</code> roles from the ladder labels rather than the side of the price, and requires CLOSE to name the invalidation confirmed by a closed candle. 15 Dec (<code>551d2ed</code>): best-practice rules also need a one-sided binomial test above the closed-trade baseline with Holm–Bonferroni correction, and rules that fail that evidence gate or fall outside their declared regime/ADX scope are withheld from the prompt instead of being rendered as a scope mismatch. A new read-only <code>scripts/ev_outcome_report.py</code> resolves recorded LONG/SHORT EV scenarios on future 24h, 3d and 7d candles, with HOLD included; it reports calibration, not account P&amp;L. Tests: 3,601; the new prompt gates take effect at the next deliberate bot restart.</p>
+					</div>
+				</div>
 			</div>
 		</section>
 
@@ -100,7 +107,7 @@ const MEASURED = new Date(`${claims.tests.measured_at}T00:00:00Z`).toLocaleDateS
 			<h2>3. The mathematics and the engineering</h2>
 
 			<h3>The Numba JIT indicator engine</h3>
-			<p>Indicators are written in NumPy and decorated with Numba's <code>@njit(cache=True)</code>, so they compile to machine code on first call and cache the result. <code>src/indicators/</code> contains <strong>67 Numba-compiled functions</strong> (119 across the whole <code>src/</code> tree, the rest in the pattern engine) with zero external technical-analysis dependencies. Real code, not a screenshot:</p>
+			<p>Indicators are written in NumPy and decorated with Numba's <code>@njit(cache=True)</code>, so they compile to machine code on first call and cache the result. <code>src/indicators/</code> contains <strong>65 Numba-compiled functions</strong> (116 across the whole <code>src/</code> tree, the rest in the pattern engine) with zero external technical-analysis dependencies. Real code, not a screenshot:</p>
 			<pre><code>@njit(cache=True)
 def supertrend_numba(high: np.ndarray, low: np.ndarray, close: np.ndarray,
                      length: int = 10, multiplier: float = 3.0) -&gt; tuple[np.ndarray, np.ndarray]:

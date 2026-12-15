@@ -1,0 +1,110 @@
+---
+import ArticleLayout from '../../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="Jeden cykl analizy, krok po kroku — Semantic Signal"
+	description="Co silnik robi na każdej zamkniętej świecy (4h w publicznym wdrożeniu): dane rynkowe z CCXT, 65 wskaźników skompilowanych przez Numbę, tekstowe zapytanie i kontrole działające poza nim."
+	meta="Artykuł · pierwsza publikacja sierpień 2026 · aktualizacja listopad 2026"
+>
+	<span slot="title">Jeden cykl analizy, krok po kroku</span>
+	<p slot="subtitle" class="subtitle">Co dzieje się między dwiema zamkniętymi świecami, w kolejności zdarzeń — i które części decyzji egzekwuje kod, a nie zapytanie.</p>
+
+	<section class="section">
+		<h2>Kiedy</h2>
+		<p>Bot sprawdza rynek, gdy zamyka się czterogodzinna świeca. <a href="/pl/results/">Papierowy rejestr</a> podaje, ile te kontrole trwały, wraz z oczekiwaniem na model.</p>
+		<p>Kolejność etapów jest stała:</p>
+		<ol>
+			<li>pobierz dane rynkowe i stan konta;</li>
+			<li>oblicz zestaw wskaźników;</li>
+			<li>zbierz wiadomości i dane fundamentalne;</li>
+			<li>odzyskaj pamięć transakcji;</li>
+			<li>wywołaj model i sparsuj jego JSON, podczas gdy wykres panelu renderuje się równolegle;</li>
+			<li>zweryfikuj twierdzenia, ustal wielkość pozycji i zastosuj strażników;</li>
+			<li>zapisz decyzję i skieruj ją do wykonawcy.</li>
+		</ol>
+	</section>
+
+	<section class="section">
+		<h2>1. Dane rynkowe</h2>
+		<p>Jeden cykl pobiera przez CCXT: <strong>999 świec OHLCV</strong> na skonfigurowanym interwale, <strong>arkusz zleceń na 50 poziomach</strong>, stopę finansowania, 24-godzinny wolumen i ostatnie 500 transakcji. Arkusz jest tam, bo sama cena i wolumen nie pokazują, gdzie stoją oczekujące zlecenia — głębokość według poziomów, nierównowaga kupna i sprzedaży oraz spread są z niego liczone, zanim cokolwiek trafi do modelu.</p>
+		<p>To widok jednej giełdy na rynek, którym handluje się na wielu giełdach. Bot nie agreguje arkuszy między giełdami, więc jego obraz płynności jest tak dobry, jak arkusz jednej giełdy.</p>
+	</section>
+
+	<section class="section">
+		<h2>2. Wskaźniki</h2>
+		<p><code>src/indicators/</code> zawiera <strong>65 funkcji skompilowanych przez Numbę</strong> (<code>@njit(cache=True)</code>) — EMA, ADX, Supertrend, Ichimoku, paraboliczny SAR, CMF, OBV, RSI, pracę nad wsparciem i oporem oraz zmiennością. Silnik formacji niesie pozostałe 51, więc <code>src/</code> zawiera w sumie <strong>116 funkcji z dekoratorem Numba</strong>, bez zewnętrznych bibliotek analizy technicznej.</p>
+		<p>Dwa powody takiego wyboru: liczby są liczone deterministycznie i można je sprawdzać linia po linii, a twierdzenia liczbowe modelu można porównywać z wartościami, które silnik już ma. Wartości wskaźników opisują przeszłość; decyzja wejściowa nie wynika z żadnego pojedynczego progu.</p>
+	</section>
+
+	<section class="section">
+		<h2>3. Co czyta model</h2>
+		<p>Zapytanie jest tekstem: zestaw wskaźników, akcja cenowa, deterministyczna lista formacji, blok wiadomości i pamięć transakcji. Żaden obraz nie jest dołączony.</p>
+		<p>Niesie też surowe świece: ostatnie <strong>183 zamknięte świece</strong> ramki analizy i ramki dziennej oraz <strong>104 świece tygodniowe</strong>, w bloku CSV. Blok liczbowy opisuje rynek, ale nigdy go nie pokazuje — ma zakres 30-dniowy i zmianę 365-dniową, a w ogóle nie ma 180-dniowego maksimum ani minimum. Ośmiocyklowy test czytania poprosił model o ostatnie zamknięcie, 180-dniowe maksimum i minimum, pozycję w tym zakresie i kierunek z 30 świec: z samym zapytaniem liczbowym model zdobył <strong>47 %</strong> pól i <strong>0/8</strong> na 180-dniowym maksimum, z tabelami <strong>92 %</strong> i <strong>8/8</strong>. To mierzy, czy model potrafi odpowiedzieć z danych, które dostaje — bez tabel tych liczb nie było w zapytaniu wcale — a nie czy tabele poprawiają decyzję: ablacja na 13 cyklach wykazała, że sygnał zmieniał się nie częściej niż przy dwukrotnym wysłaniu tego samego zapytania. Trzy tabele kosztują <strong>16 458 tokenów zapytania</strong> na cykl (pomiar 25 listopada 2026, w dół z 18 986, zanim tabelę tygodniową przycięto do dwóch lat) i są pierwszą sekcją, którą budżet zapytania usuwa.</p>
+		<p>Struktura ruchów też przychodzi jako tekst: wyższe szczyty i wyższe dołki, niższe szczyty i niższe dołki, przełamanie struktury albo podwójny szczyt lub dołek, każdy z porównywanymi poziomami. Formacje świecowe zaimplementowano, a potem zmierzono — 8108 świec BTC 4h, wskaźnik trafień na 6/12/24 świec do przodu wobec stopy bazowej, z poprawką Bonferroniego — i <strong>żadna</strong> nie przetrwała, więc żadnej nie ma w zapytaniu.</p>
+		<p>To zmierzona decyzja. 22 listopada 2026 ablacja na 16 cyklach i czterech ramionach powtórzyła zapisane zapytania cykli tylko tekstowo dwukrotnie i z wykresem. To samo zapytanie wysłane dwa razy zmieniło sygnał w <strong>5 z 16</strong> cykli; dodanie wykresu zmieniło go w <strong>3</strong> (stary render) i <strong>5</strong> (bieżący render), z mniejszą średnią różnicą pewności niż powtórka. Osobny ośmiopunktowy test czytania pokazał, że model faktycznie czyta obraz dokładnie — 91 % pól, ostatnia cena co do centa — więc obraz był zbędny, a nie nieczytelny: jego cytaty „P1–P4” powtarzały liczby już obecne w bloku liczbowym.</p>
+		<p class="caption">Wykres nadal jest renderowany dla panelu i posta na Discordzie, jako osobne zadanie uruchamiane przed wywołaniem modelu i oczekiwane po nim, więc jego ~12 s nakłada się na inferencję. Eksport działa w wątku z twardym limitem czasu i trzema ponowieniami; nieudany render zostawia poprzedni obraz panelu. Kod: <code>src/analyzer/pattern_engine/chart_generator.py</code>.</p>
+	</section>
+
+	<section class="section">
+		<h2>4. Wiadomości i dane fundamentalne</h2>
+		<p>Do zapytania trafia maksymalnie <strong>5 artykułów</strong>; pochodzą z kanałów RSS (CoinDesk, CoinTelegraph, Decrypt, CryptoSlate) czytanych przez <code>feedparser</code> i <code>defusedxml</code>, opcjonalnie wzbogaconych o treść artykułu przez trafilatura po zwykłym HTTP. Dane fundamentalne rynku pochodzą z CoinGecko i DeFiLlama, a indeks nastroju z Alternative.me. Ocena trafności jest lokalna; żadne API sentymentu nie jest opłacane.</p>
+		<p>X/Twitter nie jest uwzględniony: bez płatnego uwierzytelnienia nie da się go niezawodnie scrapować, więc bot opiera się na Reddicie i RSS-ach, zamiast opisywać kanał, którego nie potrafi czytać. Nagłówki RSS mają różną jakość, a model dostaje instrukcję, że ten blok jest kontekstem, a nie dowodem.</p>
+	</section>
+
+	<section class="section">
+		<h2>5. Pamięć transakcji</h2>
+		<p>Zapytanie niesie <strong>3 najbliższe wcześniejsze transakcje</strong>, odsetek wygranych i średni P&amp;L po <strong>wszystkich porównywalnych transakcjach</strong> (zgodność co najmniej połowy warunków wejścia, do 200 kandydatów), <strong>3 najbardziej trafne wyuczone reguły</strong> i do <strong>5 najnowszych post-mortem</strong>. Rozmiar zapytania jest ograniczony przez <code>[prompt_budget]</code>: 100 000 szacowanych tokenów na żądanie, a bloki o niższym priorytecie są usuwane w całości po przekroczeniu budżetu. <a href="/pl/articles/vector-memory/">Artykuł o pamięci</a> opisuje, co jest przechowywane i odzyskiwane.</p>
+	</section>
+
+	<section class="section">
+		<h2>6. Wywołanie modelu i zapytanie</h2>
+		<p>W różnych okresach używałem Google, DeepSeek, OpenCode Go i Command Code. Każde żądanie idzie do jednego dostawcy. Jeśli ponowienia zawiodą, bot wstrzymuje się, zamiast pytać inny model. Błędy uwierzytelnienia pomijają ponowienia (<code>src/managers/provider_orchestrator.py</code>).</p>
+		<p>Model zwraca ustrukturyzowany JSON: sygnał, pewność, wejście, stop, cel, wielkość, uzasadnienie i jawny warunek unieważnienia — cenę albo stan wskaźnika, który dowodziłby, że teza jest błędna. Ten krok unieważnienia jest <strong>instrukcją w zapytaniu</strong>, a nie przetestowaną bramką: model może napisać ogólnikowy warunek albo pominąć dyscyplinę, o którą prosi zapytanie.</p>
+		<p>Dla proponowanej transakcji model podaje prawdopodobieństwo wygranej, wejście, stop, cel i wielkość. Python wylicza oczekiwaną wartość po opłatach i kosztach modelu. Wylicza też, jak często transakcja musiałaby wygrywać, żeby wyjść na zero. Żadne z tych obliczeń nie zmienia decyzji.</p>
+		<p>Konstrukcja zapytania, wraz z tą regułą i prośbą o falsyfikację, mieszka w <code>src/analyzer/prompts/template_manager.py</code>; arytmetyka opłat to <code>src/analyzer/formatters/ev_formatter.py</code>.</p>
+	</section>
+
+	<section class="section">
+		<h2>7. Co zamiast tego egzekwuje kod</h2>
+		<p>Mniejszy, testowalny zestaw kontroli działa poza modelem:</p>
+		<ul>
+			<li><strong>Strażnik skonfigurowanego symbolu</strong> — poza skonfigurowaną parą nic nie jest handlowane (<code>src/trading/guards/configured_symbol.py</code>);</li>
+			<li><strong>Limit wielkości pozycji</strong> — żądana wielkość powyżej <code>MAX_POSITION_SIZE</code> jest odrzucana, a brakująca lub nieprawidłowa wielkość wraca do ustalania przez menedżera ryzyka (<code>src/trading/guards/max_position_size.py</code>);</li>
+			<li><strong>Polityka R/R wejścia</strong> — jedna funkcja rozstrzygająca, <code>resolve_entry_rr_floor()</code> w <code>src/trading/rr_policy.py</code>, bierze surowszy z dwóch progów: skonfigurowanego <code>min_rr_entry</code> i wyuczonego przez mózg. Zaczyna od <code>0.0</code>, więc domyślnie nie ma sztywnej podłogi 1.5, a wyuczona wartość może ją tylko podnieść;</li>
+			<li><strong>Walidacja twierdzeń</strong> — zgłaszana siła trendu jest porównywana z policzonym ADX (<code>src/analyzer/trend_validator.py</code>), a jakość formacji jest zastępowana deterministycznym modułem oceniającym (<code>src/analyzer/pattern_quality_scorer.py</code>);</li>
+			<li><strong>Dynamiczny SL/TP</strong> — odległości stopu i celu skalują się z ATR i profilem reżimu, a nie z procentem wpisanym do konfiguracji;</li>
+			<li><strong>Bezpieczne zatrzymanie (fail closed)</strong> — jeśli nadzór albo walidacja ryzyka nie potrafią zdecydować bezpiecznie, zlecenie nie powstaje.</li>
+		</ul>
+	</section>
+
+	<section class="section">
+		<h2>Czego to nie dowodzi</h2>
+		<ul>
+			<li>Działający potok nic nie mówi o zwrotach. Zbudowano go tak, żeby dało się go prześwietlić, a nie żeby z definicji był zyskowny.</li>
+			<li>Reguły na poziomie zapytania (oczekiwana wartość, falsyfikacja) to instrukcje, a nie ograniczenia. Tylko strażnicy i polityka R/R są egzekwowane przez kod.</li>
+			<li>Widok rynku jest z założenia jednogiełdowy i jednoinstrumentowy; cykl nie ma kontekstu międzygiełdowego ani międzyaktywowego.</li>
+			<li>Liczby opóźnienia i kosztu pochodzą z jednego tygodnia zapisanych cykli i nie będą się zgadzać w innych okresach ani u innych dostawców.</li>
+		</ul>
+	</section>
+
+	<div class="cta-box">
+		<p>Każdy cykl jest zapisany: zapytanie, odpowiedź modelu i sparsowana decyzja są widoczne w panelu.</p>
+		<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener" class="btn btn-primary">Panel na żywo ↗</a>
+		<a href="/pl/articles/vector-memory/" class="btn btn-secondary">Dalej: pamięć transakcji →</a>
+	</div>
+
+	<div class="disclaimer-box">
+		<strong>Uwaga o ryzyku:</strong> To eksperymentalny otwartoźródłowy projekt, a nie porada finansowa. Domyślnie handluje symulowanym kapitałem; wyniki nie są wynikami handlu na żywo. Handel kryptowalutami wiąże się z dużym ryzykiem. Zobacz <a href="/pl/disclaimer/">pełne zastrzeżenie ryzyka</a>.
+	</div>
+</ArticleLayout>
+
+<style>
+	.caption {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--text-dim);
+		margin-top: -0.75rem;
+		overflow-wrap: anywhere;
+	}
+</style>

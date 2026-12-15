@@ -1,22 +1,29 @@
 # semantic-signal-site
 
-The static site for **Semantic Signal**, deployed at <https://qrak.org> (and served from the
-Cloudflare Pages project `semantic-signal-landing` at `semantic-signal-landing.pages.dev`).
+The static bilingual site for **Semantic Signal**, deployed at <https://qrak.org> (and served from the
+Cloudflare Pages project `semantic-signal-landing` at `semantic-signal-landing.pages.dev`). English lives at
+the root; Polish lives under `/pl/` with the same slugs.
 
 Astro + Tailwind, no server-side code: pages are pre-rendered HTML, and the only generated file
-is `dist/llms-full.txt` (a plain-text dump of every page for LLM tools, built from the HTML).
+besides the pages is the machine-readable set: `sitemap.xml`, `llms.txt` for both languages and one
+`llms-full.txt` per language (plain-text dumps of every page for LLM tools).
 
 ## What is here
 
 | path | contents |
 |---|---|
-| `src/pages/` | one Astro page per URL: home, story, results, articles, about, contact, legal |
-| `src/pages/articles/` | long-form pieces; each one cites the repository path behind its numbers |
+| `src/pages/` | English Astro pages: home, story, results, articles, about, contact, legal, 404 |
+| `src/pages/pl/` | Polish counterparts under `/pl/`; Polish is edited first, then mirrored in English |
+| `src/pages/articles/`, `src/pages/pl/articles/` | long-form pieces; each one cites the repository path behind its numbers |
 | `src/layouts/` | `Layout.astro` (shell, nav, meta) and `ArticleLayout.astro` (article typography) |
+| `src/i18n.mjs` | language routing, shared interface strings and number/date formatters |
+| `src/data/site-pages.mjs` | one page registry for sitemap, `llms.txt`, `llms-full.txt` and the bilingual tests |
+| `src/data/llms-copy.mjs` | prose header and key facts for the two `llms.txt` indexes |
 | `src/styles/global.css` | design tokens and base styles |
-| `public/` | static files served as-is: `robots.txt`, `sitemap.xml`, `llms.txt`, `project.json`, icons, `ads.txt` |
-| `scripts/build-llms-full.mjs` | generates `dist/llms-full.txt` from the built pages |
-| `scripts/og-image.html` | source of the social card; render it at 1200×630 into `public/og-image.png` |
+| `public/` | static files served as-is: `robots.txt`, `_redirects`, `project.json`, icons, `ads.txt`, English social card |
+| `scripts/build-llms-full.mjs` | generates `dist/llms-full.txt` and `dist/pl/llms-full.txt` from the built pages |
+| `scripts/site.test.mjs` | checks built page pairs, language metadata, switcher, links/fragments, sitemap, indexes and redirects |
+| `scripts/og-image.html`, `scripts/og-image-pl.html` | sources of the English and Polish social cards; render each at 1200×630 into `public/og-image.png` and `public/og-image-pl.png` |
 
 ## The system this site describes
 
@@ -32,15 +39,19 @@ Requires Node.js 22+.
 
 ```bash
 npm ci
-npm run build        # claims gate + astro build + dist/llms-full.txt + built-page gate
-npm run test:gate    # run after build; exercises a rounded return in a copy of dist
+npm run build        # claims gate + astro build + both llms-full.txt + built-page gate + bilingual site test
+npm run test:gate    # run after build; claims fixtures + bilingual site checks
 npm run dev          # local dev server
 npm run preview      # preview the production build
 ```
 
 `scripts/check-claims.mjs` runs twice. Before the build it checks that the two copies of
 `claims.json` are byte-identical, compares the ledger and project counts and flags known stale literals.
-After the build (`--built`) it checks the visible main content for both returns on Home, Results and Articles.
+After the build (`--built`) it checks the visible main content for both returns on Home, Results and Articles
+in both languages (Polish uses decimal commas and non-breaking spaces; both formats come from `src/i18n.mjs`).
+`scripts/site.test.mjs` then checks that every registered page exists in both languages with matching
+canonical and alternate links, a working language switcher, localised chrome, resolving internal links and
+fragments, and that the sitemap, both `llms.txt`, both `llms-full.txt`, redirects and social cards are present.
 
 ## Deploy
 
@@ -62,7 +73,7 @@ Every figure in an article or on the results page is meant to be reproducible fr
 `python scripts/results_report.py`. When a number changes, the page changes with it — including
 the caveats around it (sample size, fees not modelled, paper trading only).
 
-Machine-readable versions of the same facts: `public/project.json` and `public/llms.txt`.
+Machine-readable versions of the same facts: `public/project.json`, generated `/llms.txt` and `/pl/llms.txt`.
 
 ### Refreshing them
 
@@ -85,8 +96,8 @@ Machine-readable versions of the same facts: `public/project.json` and `public/l
    `/tmp/ledger.json` over `src/data/ledger.json`. The site copy keeps `winners`, `losers` and the
    per-trade rows; `check-claims.mjs` refuses a copy that disagrees with the claims on any shared
    field, or a `snapshot_at` earlier than the window end.
-3. Update `public/project.json` (`commits`, `tests`, `generated`) and the `lastmod` dates for pages
-   whose text changed.
+3. Update `public/project.json` (`commits`, `tests`, `generated`) and `LASTMOD` in `src/data/site-pages.mjs`
+   when page text changed; the sitemap is generated from that registry for both languages.
 4. `npm run build`, then look at the pages before deploying.
 
 ## License

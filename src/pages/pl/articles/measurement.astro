@@ -1,0 +1,118 @@
+---
+import ArticleLayout from '../../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="Skąd pochodzą te liczby — Semantic Signal"
+	description="Papierowy rejestr stojący za każdą liczbą wyników na tej stronie: okno, policzone transakcje, koszt inferencji, porównanie z kupnem i trzymaniem oraz luki, przez które nie jest jeszcze dowodem."
+	meta="Artykuł · publikacja październik 2026"
+>
+	<span slot="title">Skąd pochodzą te liczby</span>
+	<p slot="subtitle" class="subtitle">Przed i po każdej liczbie wyników na tej stronie oraz zastrzeżenia, które należą obok niej.</p>
+
+	<section class="section">
+		<h2>Zasada</h2>
+		<p>Październikowe liczby poniżej wygenerowałem skryptem raportującym bota:</p>
+		<pre><code>python scripts/results_report.py</code></pre>
+		<p>Wejścia: <code>data/trading/statistics.json</code>, <code>data/trading/api_costs.json</code>, <code>data/trading/trade_history.db</code>, <code>data/trading/metrics/cycles.jsonl</code> i jedno zapytanie do Binance o świece (klines) dla porównania. Bieżące liczby, przeliczone z zamrożonej migawki rejestru, są na <a href="/pl/results/">stronie wyników</a>. Tabele poniżej to wynik przebiegu z <strong>2026-11-01</strong>, łącznie z liczbami, które wyglądały gorzej; zamrożonej migawki tamtego przebiegu nie ma w publicznym repozytorium, więc te tabele są zachowane jako przykład metody i nie da się ich dziś z niego odtworzyć.</p>
+	</section>
+
+	<section class="section">
+		<h2>Okno</h2>
+		<table class="facts">
+			<tr><th>Okno rejestru</th><td>2026-09-20 → 2026-10-31 (42 dni)</td></tr>
+			<tr><th>Instrument</th><td>BTC/USDC, świece 4-godzinne</td></tr>
+			<tr><th>Tryb</th><td>Papierowe konto, 10&nbsp;000 USDC symulowanych; decyzje przekazywane do wykonawcy w sieci testowej</td></tr>
+			<tr><th>Zamknięte transakcje</th><td>14 (12 policzonych, 2 wyłączone ze statystyk, zobacz niżej)</td></tr>
+			<tr><th>Cykle analizy</th><td>83 zapisane (2026-09-20 → 2026-10-31)</td></tr>
+		</table>
+	</section>
+
+	<section class="section">
+		<h2>Rejestr</h2>
+		<table class="facts">
+			<tr><th>Zamknięte transakcje</th><td>14 (12 policzonych)</td></tr>
+			<tr><th>Wygrane / przegrane</th><td>6 / 6</td></tr>
+			<tr><th>Skuteczność</th><td>42,86&nbsp;% (6 / 14)</td></tr>
+			<tr><th>P&amp;L</th><td>+0,16&nbsp;% (+15,72 USDC z 10&nbsp;000)</td></tr>
+			<tr><th>Współczynnik zysku</th><td>1,40</td></tr>
+			<tr><th>Sharpe / Sortino</th><td>0,21 / 0,40</td></tr>
+			<tr><th>Maksymalne obsunięcie</th><td>−0,25&nbsp;%</td></tr>
+			<tr><th>Najlepsza / najgorsza transakcja</th><td>+4,06&nbsp;% / −2,60&nbsp;%</td></tr>
+		</table>
+		<p>Dwa z czternastu wierszy są wyłączone ze statystyk i z nauki mózgu: ich wyjścia z sandboxa wydrukowały się poniżej prawdziwego rynkowego minimum w tej samej minucie, co jest rozbieżnością wypełnienia, a nie ruchem rynku. Zostają w historii wykonania. Skuteczność 42,86&nbsp;% używa pełnej liczby rejestru jako mianownika (6 / 14), co jest konserwatywne: wyłączone wiersze nie mogą liczyć się jako wygrane.</p>
+	</section>
+
+	<section class="section">
+		<h2>Koszt inferencji</h2>
+		<table class="facts">
+			<tr><th>Razem (2026-11-01)</th><td>6,44 USD</td></tr>
+			<tr><th>Google (wywołania modelu, era wykresu)</th><td>3,88 USD</td></tr>
+			<tr><th>DeepSeek (oficjalne API)</th><td>2,56 USD</td></tr>
+			<tr><th>Tokeny wejściowe / wyjściowe</th><td>8&nbsp;758&nbsp;244 / 4&nbsp;196&nbsp;653</td></tr>
+			<tr><th>Wynik netto po inferencji</th><td>+9,28 USD</td></tr>
+		</table>
+		<p>Koszty to szacunki z tabeli stawek dostawcy, które bot zapisuje podczas działania (<code>config/model_pricing.json</code> i opcjonalny <code>config/peak_rates.json</code>, którego śledzonym szablonem jest <code>peak_rates.example.json</code>), a nie uzgadnianie faktur. Mediana opóźnienia na 83 cyklach wyniosła 277 sekund. Suma 6,44 USD pochodzi z dziennika kosztów dostawcy, a nie z mnożenia średniej przez liczbę cykli.</p>
+		<p>Koszt inferencji nie jest tu przypisem: reguła oczekiwanej wartości podana modelowi czyta z tej samej historii transakcji, a 6,44 USD zużycia modelu wobec 15,72 USD brutto papierowego zysku to większość wyniku.</p>
+	</section>
+
+	<section class="section">
+		<h2>Benchmark</h2>
+		<table class="facts">
+			<tr><th>BTC/USDC w oknie</th><td>81&nbsp;245,48 → 77&nbsp;473,56 (252 zamknięte świece 4h)</td></tr>
+			<tr><th>Kupno i trzymanie, to samo okno</th><td>−4,64&nbsp;%</td></tr>
+			<tr><th>Bot, papierowy rejestr</th><td>+0,16&nbsp;%</td></tr>
+		</table>
+		<p>Różnica to około 4,8 punktu procentowego w ciągu sześciu tygodni. To rodzaj luki, którą jedna transakcja, założenie o opłatach albo inna data startu może wymazać, i dlatego porównanie podaje się z oknem, a nigdy jako wynik. Benchmark celowo kończy się na ostatniej świecy zamkniętej wewnątrz okna — liczenie świecy, którą giełda dopiero tworzy, sprawia, że to samo okno czyta się −1,6&nbsp;%, −1,7&nbsp;% albo −1,8&nbsp;% w zależności od minuty.</p>
+	</section>
+
+	<section class="section">
+		<h2>Luki</h2>
+		<ul>
+			<li><strong>Mała próba.</strong> Październikowy raport policzył dwanaście transakcji na jednej parze w ciągu sześciu tygodni.</li>
+			<li><strong>Brakujące opłaty.</strong> Przy 0,075&nbsp;% za stronę dwanaście pełnych wejść i wyjść po 800 USD kosztowałoby około 14,40 USD, czyli prawie cały papierowy zysk 15,72 USD. To ilustracja, a nie odtworzenie rzeczywistych wielkości pozycji.</li>
+			<li><strong>Symulowane wypełnienia.</strong> Dwa wyjścia wypadły poza zakres cen prawdziwego rynku. Raport je wyłącza.</li>
+			<li><strong>Koszty to szacunki.</strong> Tabele stawek dostawców, nie faktury.</li>
+		</ul>
+	</section>
+
+	<section class="section">
+		<h2>Czego to nie dowodzi</h2>
+		<p>To pokazuje, że potok działa, zapisuje własne decyzje i da się odtworzyć z plików. Nie pokazuje, że system jest zyskowny, że strategia się uogólnia albo że te same liczby przetrwałyby opłaty i płynność na żywo. Ta strona jest po to, żeby liczby można było sprawdzić i zaatakować, a nie cytować jako track record.</p>
+	</section>
+
+	<div class="cta-box">
+		<p>Ten sam rejestr, z tabelą transakcja po transakcji, jest na stronie wyników.</p>
+		<a href="/pl/results/" class="btn btn-primary">Strona wyników</a>
+		<a href="https://github.com/qrak/LLM_trader/blob/master/docs/PUBLIC-NUMBERS.md" target="_blank" rel="noopener" class="btn btn-secondary">PUBLIC-NUMBERS.md ↗</a>
+	</div>
+
+	<div class="disclaimer-box">
+		<strong>Uwaga o ryzyku:</strong> To eksperymentalny otwartoźródłowy projekt, a nie porada finansowa. Handluje symulowanym kapitałem; nic tutaj nie jest track recordem na żywo. Handel kryptowalutami wiąże się z dużym ryzykiem. Zobacz <a href="/pl/disclaimer/">pełne zastrzeżenie ryzyka</a>.
+	</div>
+</ArticleLayout>
+
+<style>
+	.facts {
+		width: 100%;
+		border-collapse: collapse;
+		margin: 0 0 1.25rem;
+		font-size: 0.98rem;
+	}
+
+	.facts th {
+		text-align: left;
+		font-weight: 600;
+		color: var(--text-muted);
+		padding: 0.45rem 0.75rem 0.45rem 0;
+		overflow-wrap: anywhere;
+		vertical-align: top;
+		border-bottom: 1px solid var(--border-color);
+	}
+
+	.facts td {
+		padding: 0.45rem 0;
+		color: #d1d5db;
+		border-bottom: 1px solid var(--border-color);
+	}
+</style>

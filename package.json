@@ -5,9 +5,9 @@
     "type": "module",
     "scripts": {
         "dev": "astro dev",
-        "build": "node scripts/check-claims.mjs && astro build && node scripts/build-llms-full.mjs && node scripts/check-claims.mjs --built",
+        "build": "node scripts/check-claims.mjs && astro build && node scripts/build-llms-full.mjs && node scripts/check-claims.mjs --built && node scripts/site.test.mjs",
         "build:site": "astro build",
-        "test:gate": "node scripts/check-claims.test.mjs",
+        "test:gate": "node scripts/check-claims.test.mjs && node scripts/site.test.mjs",
         "preview": "astro preview"
     },
     "dependencies": {

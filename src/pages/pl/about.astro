@@ -1,0 +1,73 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import claims from '../../data/claims.json';
+import { formatDayMonthYear, formatInt } from '../../i18n.mjs';
+
+const CLAIMS_TESTS = formatInt(claims.tests.collected, 'pl');
+const MEASURED = formatDayMonthYear(claims.tests.measured_at, 'pl');
+const DESCRIPTION = `O Semantic Signal: jednoosobowy, otwartoźródłowy bot handlujący bitcoinem z ${CLAIMS_TESTS} zebranych testów, pamięcią transakcji i deterministycznymi limitami ryzyka. Wyłącznie handel symulowany.`;
+---
+
+<ArticleLayout title="O projekcie — Semantic Signal" description={DESCRIPTION} meta="O projekcie">
+	<span slot="title">O projekcie</span>
+	<p slot="subtitle" class="subtitle">Jedna osoba, rok wieczorów i bot, który musi pokazać każdą transakcję, którą zawiera.</p>
+
+	<section class="section">
+		<h2>Kto</h2>
+		<p>
+			Publikuję jako <strong>@qrak</strong>. Piszę ten projekt sam, poza godzinami pracy. To nie firma,
+			nie ma finansowania i nikt nie płaci za wynik.
+		</p>
+		<p>
+			Warto powiedzieć to wprost, bo strona jest pełna pomiarów: jeśli jakaś liczba tutaj jest błędna,
+			to mój błąd, a nie decyzja marketingowa.
+		</p>
+	</section>
+
+	<section class="section">
+		<h2>Projekt</h2>
+		<p>
+			Semantic Signal to bot handlujący bitcoinem, który co zamkniętą świecę pyta model językowy o jedną
+			decyzję. Podaje modelowi dane rynkowe, wiadomości i pamięć własnych zamkniętych transakcji, a potem
+			pozwala zwykłemu kodowi — strażnikowi symbolu, limitowi pozycji, walidacji stopu i celu — decydować,
+			co faktycznie trafia do rejestru.
+		</p>
+		<p>
+			Handluje symulowanymi pieniędzmi. Opcjonalny wykonawca, czyli część, która składałaby prawdziwe
+			zlecenia, działa przeciwko sieci testowej giełdy i nigdy nie dotknął prawdziwych środków. Wykres
+			istnieje dla panelu i Discorda; model nie dostaje obrazków.
+		</p>
+		<p>
+			Uruchamiam też serwery z Linuksem na zapasowych telefonach z Androidem. Mój <a href="/pl/story/#android">Xiaomi 11T Pro</a> prowadzi osobny test bota.
+		</p>
+	</section>
+
+	<section class="section">
+		<h2>Repozytoria</h2>
+		<ul>
+			<li><a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">qrak/LLM_trader</a> — silnik, biblioteka wskaźników w Numbie, pamięć wektorowa, klient wykonawcy i panel.</li>
+			<li><a href="https://github.com/qrak/semantic-signal-site" target="_blank" rel="noopener">qrak/semantic-signal-site</a> — ta strona, wdrożona w Cloudflare Pages.</li>
+			<li><a href="https://github.com/qrak/ti_numba" target="_blank" rel="noopener">qrak/ti_numba</a> — samodzielna biblioteka wskaźników technicznych w Numbie, używana przez bota.</li>
+			<li><a href="https://github.com/qrak/DiscordCryptoAnalyzer" target="_blank" rel="noopener">qrak/DiscordCryptoAnalyzer</a> — wcześniejszy bot na Discorda, zachowany dla historii.</li>
+		</ul>
+	</section>
+
+	<section class="section">
+		<h2>Jak to jest utrzymywane</h2>
+		<ul>
+			<li><strong>{CLAIMS_TESTS} zebranych testów</strong>, ostatni pomiar {MEASURED} ({claims.tests.suite_seconds} s), a ruff i pyright uruchamia CI przy każdym wypchnięciu.</li>
+			<li><strong>CHANGELOG.md</strong> zapisuje decyzje, wycofania i błędy — w tym reset nauki mózgu po passie strat.</li>
+			<li><strong>AGENTS.md</strong> w każdym pakiecie opisuje konwencje i bramki, które musi przejść zmiana — dla ludzi i dla agentów programujących.</li>
+			<li><strong>Ta strona czyta repozytorium.</strong> Liczby testów, rejestr i liczbę commitów renderuje z plików danych zamiast wpisywać je ręcznie, a kontrola przy budowaniu zatrzymuje je, jeśli się rozjadą.</li>
+		</ul>
+	</section>
+
+	<section class="section">
+		<h2>Kontakt</h2>
+		<p>
+			E-mail: <a href="mailto:contact@qrak.org">contact@qrak.org</a> · GitHub:{' '}
+			<a href="https://github.com/qrak" target="_blank" rel="noopener">@qrak</a> · Discord:{' '}
+			<a href="https://discord.gg/ZC48aTTqR2" target="_blank" rel="noopener">serwer społeczności</a>
+		</p>
+	</section>
+</ArticleLayout>

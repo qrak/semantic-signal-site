@@ -100,8 +100,8 @@ const ROWS = [
 	<section class="section">
 		<h2>The numbers</h2>
 		<p>
-			Every figure here is rendered from one frozen copy of the bot's runtime files —
-			<code>statistics.json</code>, <code>api_costs.json</code>, <code>trade_history.db</code> and
+			Every figure here is rendered from one frozen copy of the bot's runtime files —{' '}
+			<code>statistics.json</code>, <code>api_costs.json</code>, <code>trade_history.db</code> and{' '}
 			<code>metrics/cycles.jsonl</code> — plus a single public Binance klines request for the benchmark. Nothing is
 			typed by hand.
 		</p>
@@ -146,8 +146,7 @@ const ROWS = [
 			</li>
 			<li>
 				<strong>Trading fees are almost entirely missing.</strong> Across the whole frozen snapshot exactly one
-				order row recorded a fee, so {usd(ledger.return_usd)} is gross of trading costs. At the configured 0.075%
-				per side, round trips would take a large part of it.
+				order row recorded a fee, so {usd(ledger.return_usd)} is gross of trading costs. At the configured 0.075% per side, round trips would take a large part of it. A replay benchmark in the repository charges a 0.075% fee and 0.05 percent slippage per side; on the same 25 booked trades it shows +0.38% net of those costs.
 			</li>
 			<li>
 				<strong>{ledger.excluded_trades} pairs are excluded on purpose</strong> — fills that could not be verified

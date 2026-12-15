@@ -1,15 +1,25 @@
 ---
 import '../styles/global.css';
+import { UI, counterpartPath, langFromPath, localizePath } from '../i18n.mjs';
 
 interface Props {
 	title: string;
 	description?: string;
 }
 
+const DEFAULT_DESCRIPTION = {
+	en: "An open-source Bitcoin trading bot that asks a language model for one decision per candle, then checks the answer with ordinary code. Paper trading only.",
+	pl: "Otwartoźródłowy bot handlujący bitcoinem, który co świecę pyta model językowy o jedną decyzję, a odpowiedź sprawdza zwykłym kodem. Wyłącznie handel symulowany.",
+};
+
 const {
 	title,
-	description = "An open-source Bitcoin trading bot that asks a language model for one decision per candle, then checks the answer with ordinary code. Paper trading only.",
+	description = DEFAULT_DESCRIPTION[langFromPath(Astro.url.pathname)],
 } = Astro.props;
+
+const lang = langFromPath(Astro.url.pathname);
+const t = UI[lang];
+const page = (path: string) => localizePath(lang, path);
 
 // Canonical URL: Cloudflare Pages serves directory builds with a trailing slash
 // (a request to /story redirects to /story/), so point the canonical at the
@@ -17,19 +27,33 @@ const {
 const rawPath = Astro.url.pathname;
 const canonicalPath = rawPath.endsWith("/") ? rawPath : `${rawPath}/`;
 const canonicalUrl = new URL(canonicalPath, Astro.site).href;
-const ogImageUrl = new URL("/og-image.png", Astro.site).href;
+const ogImageUrl = new URL(lang === "pl" ? "/og-image-pl.png" : "/og-image.png", Astro.site).href;
 
-const isCurrent = (href: string) =>
-	href === "/" ? canonicalPath === "/" : canonicalPath.startsWith(href);
+const is404 = canonicalPath === "/404/" || canonicalPath === "/pl/404/";
+const alternatePath = counterpartPath(canonicalPath);
+const enPath = lang === "en" ? canonicalPath : alternatePath;
+const plPath = lang === "pl" ? canonicalPath : alternatePath;
+const enUrl = new URL(enPath, Astro.site).href;
+const plUrl = new URL(plPath, Astro.site).href;
 
-const NAV = [
-	{ href: "/", label: "Home" },
-	{ href: "/results/", label: "Results" },
-	{ href: "/story/", label: "Story" },
-	{ href: "/articles/", label: "Articles" },
-	{ href: "/about/", label: "About" },
-	{ href: "/contact/", label: "Contact" },
-];
+const isCurrent = (path: string, href: string) =>
+	path === "/" ? canonicalPath === href : canonicalPath.startsWith(href);
+
+const NAV = t.nav.map((item) => ({ ...item, href: page(item.path) }));
+
+const COPY = {
+	en: {
+		siteDescription: "A personal project by @qrak: an open-source trading bot that asks a language model for one decision per candle and trades simulated money.",
+		softwareDescription: "An open-source trading bot that sends market data, news and a memory of closed trades to a text model, checks the answer with deterministic rules, and books the result on a paper ledger. Simulated capital by default.",
+		keywords: ["LLM trading bot", "paper trading", "vector memory", "ChromaDB", "CCXT"],
+	},
+	pl: {
+		siteDescription: "Prywatny projekt @qrak: otwartoźródłowy bot handlowy, który co świecę pyta model językowy o jedną decyzję i handluje symulowanymi środkami.",
+		softwareDescription: "Otwartoźródłowy bot handlowy, który wysyła do modelu tekstowego dane rynkowe, wiadomości i pamięć zamkniętych transakcji, sprawdza odpowiedź deterministycznymi regułami i zapisuje wynik w symulowanym rejestrze. Domyślnie kapitał jest symulowany.",
+		keywords: ["bot handlowy LLM", "handel symulowany", "pamięć wektorowa", "ChromaDB", "CCXT"],
+	},
+}[lang];
+const authorUrl = new URL(page("/about/"), Astro.site).href;
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -37,14 +61,13 @@ const jsonLd = {
 		{
 			"@type": "WebSite",
 			name: "Semantic Signal",
-			url: "https://qrak.org/",
-			description:
-				"A personal project by @qrak: an open-source trading bot that asks a language model for one decision per candle and trades simulated money.",
-			inLanguage: "en",
+			url: new URL(page("/"), Astro.site).href,
+			description: COPY.siteDescription,
+			inLanguage: lang === "pl" ? "pl-PL" : "en",
 			author: {
 				"@type": "Person",
 				name: "@qrak",
-				url: "https://qrak.org/about/",
+				url: authorUrl,
 				sameAs: [
 					"https://github.com/qrak",
 					"https://discord.gg/ZC48aTTqR2",
@@ -55,21 +78,20 @@ const jsonLd = {
 		{
 			"@type": "SoftwareSourceCode",
 			name: "Semantic Signal (LLM_trader)",
-			description:
-				"An open-source trading bot that sends market data, news and a memory of closed trades to a text model, checks the answer with deterministic rules, and books the result on a paper ledger. Simulated capital by default.",
+			description: COPY.softwareDescription,
 			codeRepository: "https://github.com/qrak/LLM_trader",
 			programmingLanguage: ["Python", "TypeScript"],
 			runtimePlatform: "Python 3.13",
 			license: "https://github.com/qrak/LLM_trader/blob/master/LICENSE.md",
-			author: { "@type": "Person", name: "@qrak", url: "https://qrak.org/about/" },
-			keywords: ["LLM trading bot", "paper trading", "vector memory", "ChromaDB", "CCXT"],
+			author: { "@type": "Person", name: "@qrak", url: authorUrl },
+			keywords: COPY.keywords,
 		},
 	],
 };
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="description" content={description} />
@@ -92,10 +114,13 @@ const jsonLd = {
 		<meta name="twitter:image" content={ogImageUrl} />
 		<meta name="theme-color" content="#0e1013" />
 		<link rel="canonical" href={canonicalUrl} />
+		{!is404 && <link rel="alternate" hreflang="en" href={enUrl} />}
+		{!is404 && <link rel="alternate" hreflang="pl" href={plUrl} />}
+		{!is404 && <link rel="alternate" hreflang="x-default" href={enUrl} />}
 
 		<!-- Machine-readable entry points for LLM tools and crawlers -->
-		<link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM index" />
-		<link rel="alternate" type="application/json" href="/project.json" title="Project fact sheet" />
+		<link rel="alternate" type="text/markdown" href={page("/llms.txt")} title={t.llmsIndexTitle} />
+		<link rel="alternate" type="application/json" href="/project.json" title={t.projectTitle} />
 
 		<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
@@ -107,10 +132,10 @@ const jsonLd = {
 		/>
 	</head>
 	<body>
-		<a class="skip-link" href="#main">Skip to content</a>
+		<a class="skip-link" href="#main">{t.skip}</a>
 		<header class="site-header">
 			<div class="shell header-inner">
-				<a href="/" class="brand" aria-label="Semantic Signal, home">
+				<a href={page("/")} class="brand" aria-label={t.homeLabel}>
 					<svg class="brand-mark" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true">
 						<g stroke="#3fb68b" stroke-width="7" stroke-linecap="round">
 							<line x1="12" y1="34" x2="12" y2="46" />
@@ -121,16 +146,25 @@ const jsonLd = {
 					</svg>
 					<span>Semantic Signal</span>
 				</a>
-				<nav class="site-nav" aria-label="Main">
+				<nav class="site-nav" aria-label={t.mainNav}>
 					{NAV.map((item) => (
-						<a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>{item.label}</a>
+						<a href={item.href} aria-current={isCurrent(item.path, item.href) ? 'page' : undefined}>{item.label}</a>
 					))}
 					<a class="nav-external" href="https://semanticsignal.qrak.org" target="_blank" rel="noopener">
-						Live dashboard <span aria-hidden="true">↗</span>
+						{t.dashboard} <span aria-hidden="true">↗</span>
 					</a>
 					<a class="nav-external" href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">
-						GitHub <span aria-hidden="true">↗</span>
+						{t.github} <span aria-hidden="true">↗</span>
 					</a>
+					<span class="lang-switch" role="group" aria-label={t.langLabel}>
+						{lang === 'en'
+							? <span class="lang-current" aria-current="true" lang="en">EN</span>
+							: <a href={alternatePath} lang="en" hreflang="en" title={t.langEn}>EN</a>}
+						<span class="lang-sep" aria-hidden="true">/</span>
+						{lang === 'pl'
+							? <span class="lang-current" aria-current="true" lang="pl">PL</span>
+							: <a href={alternatePath} lang="pl" hreflang="pl" title={t.langPl}>PL</a>}
+					</span>
 				</nav>
 			</div>
 		</header>
@@ -142,35 +176,34 @@ const jsonLd = {
 		<footer class="site-footer">
 			<div class="shell footer-inner">
 				<p class="footer-note">
-					Semantic Signal is a personal project by <a href="/about/">@qrak</a>. Paper trading only — no real funds
-					are involved. <a href="/disclaimer/">Risk disclaimer</a>.
+					{t.footerNoteBefore}<a href={page("/about/")}>@qrak</a>{t.footerNoteAfter}<a href={page("/disclaimer/")}>{t.footerDisclaimer}</a>.
 				</p>
 				<div class="footer-groups">
 					<div>
-						<h2>Project</h2>
-						<a href="/results/">Results</a>
-						<a href="/story/">Development history</a>
-						<a href="/articles/">Articles</a>
-						<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener">Live dashboard</a>
+						<h2>{t.footerProject}</h2>
+						<a href={page("/results/")}>{t.footerResults}</a>
+						<a href={page("/story/")}>{t.footerStory}</a>
+						<a href={page("/articles/")}>{t.footerArticles}</a>
+						<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener">{t.footerDashboard}</a>
 					</div>
 					<div>
-						<h2>Elsewhere</h2>
+						<h2>{t.footerElsewhere}</h2>
 						<a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">GitHub</a>
 						<a href="https://discord.gg/ZC48aTTqR2" target="_blank" rel="noopener">Discord</a>
-						<a href="https://www.buymeacoffee.com/qrak" target="_blank" rel="noopener">Buy me a coffee</a>
+						<a href="https://www.buymeacoffee.com/qrak" target="_blank" rel="noopener">{t.footerCoffee}</a>
 					</div>
 					<div>
-						<h2>Site</h2>
-						<a href="/about/">About</a>
-						<a href="/contact/">Contact</a>
-						<a href="/privacy-policy/">Privacy</a>
-						<a href="/disclaimer/">Disclaimer</a>
+						<h2>{t.footerSite}</h2>
+						<a href={page("/about/")}>{t.footerAbout}</a>
+						<a href={page("/contact/")}>{t.footerContact}</a>
+						<a href={page("/privacy-policy/")}>{t.footerPrivacy}</a>
+						<a href={page("/disclaimer/")}>{t.footerDisclaimerLink}</a>
 					</div>
 				</div>
 				<p class="footer-meta">
-					© 2026 Semantic Signal · <a href="https://github.com/qrak/semantic-signal-site" target="_blank" rel="noopener">site source</a>
-					· <a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a> ·
-					<a href="/project.json">project.json</a> · <a href="/sitemap.xml">sitemap</a>
+					© 2026 Semantic Signal · <a href="https://github.com/qrak/semantic-signal-site" target="_blank" rel="noopener">{t.footerSource}</a>
+					· <a href={page("/llms.txt")}>llms.txt</a> · <a href={page("/llms-full.txt")}>llms-full.txt</a> ·
+					<a href="/project.json">project.json</a> · <a href="/sitemap.xml">{t.footerSitemap}</a>
 				</p>
 			</div>
 		</footer>
@@ -250,6 +283,42 @@ const jsonLd = {
 	}
 
 	.site-nav .nav-external {
+		color: var(--text-dim);
+	}
+
+	.lang-switch {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin-left: 0.1rem;
+		padding-left: 0.85rem;
+		border-left: 1px solid var(--border-color);
+		font-size: 0.8rem;
+		font-weight: 500;
+		letter-spacing: 0.05em;
+		line-height: 1.5;
+	}
+
+	.site-nav .lang-switch a,
+	.site-nav .lang-current {
+		padding: 0.1rem 0.15rem;
+		border-bottom: 0;
+	}
+
+	.site-nav .lang-switch a {
+		color: var(--text-muted);
+	}
+
+	.site-nav .lang-switch a:hover {
+		color: var(--text-main);
+		text-decoration: underline;
+	}
+
+	.site-nav .lang-current {
+		color: var(--accent-emerald);
+	}
+
+	.lang-sep {
 		color: var(--text-dim);
 	}
 

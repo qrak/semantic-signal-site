@@ -1,0 +1,65 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+	title="404 — nie ma takiej strony | Semantic Signal"
+	description="Tej strony nie ma na qrak.org."
+>
+	<section class="nf">
+		<div class="code">404</div>
+		<h1>Pod tym adresem nie ma strony.</h1>
+		<p>
+			Żadnego przekierowania ani „pomocnego” automatycznego przeniesienia na stronę główną — link jest po prostu błędny albo strona zmieniła nazwę.
+		</p>
+		<ul class="links">
+			<li><a href="/pl/">Strona główna</a></li>
+			<li><a href="/pl/story/">Pełna historia rozwoju</a></li>
+			<li><a href="/pl/articles/">Artykuły</a></li>
+			<li><a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener">Kod źródłowy na GitHubie</a></li>
+		</ul>
+	</section>
+</Layout>
+
+<style>
+	.nf {
+		max-width: 640px;
+		margin: 2rem auto;
+		padding: 0 1.15rem;
+	}
+
+	.code {
+		font-family: var(--font-mono);
+		font-size: 3.5rem;
+		font-weight: 600;
+		color: #ef4444;
+		letter-spacing: 0.05em;
+	}
+
+	h1 {
+		font-size: 1.9rem;
+		font-weight: 700;
+		margin: 0.5rem 0 1rem;
+	}
+
+	p {
+		color: var(--text-muted);
+		font-size: 1.05rem;
+		margin-bottom: 1.75rem;
+	}
+
+	.links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		font-size: 1rem;
+	}
+
+	.links li::before {
+		content: "→ ";
+		color: var(--text-dim);
+	}
+</style>

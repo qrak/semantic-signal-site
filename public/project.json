@@ -1,7 +1,7 @@
 {
   "schema": "https://qrak.org/project.schema.json",
   "version": 1,
-  "generated": "2026-12-14",
+  "generated": "2026-12-15",
   "purpose": "Machine-readable factual summary of qrak.org and the project it documents, so that AI tools and crawlers do not have to infer facts from marketing copy. Every number here is reproducible from the repository.",
   "site": {
     "name": "Semantic Signal",
@@ -16,17 +16,33 @@
     },
     "pages": [
       "https://qrak.org/",
+      "https://qrak.org/pl/",
+      "https://qrak.org/results/",
+      "https://qrak.org/pl/results/",
       "https://qrak.org/story/",
+      "https://qrak.org/pl/story/",
       "https://qrak.org/articles/",
+      "https://qrak.org/pl/articles/",
+      "https://qrak.org/articles/prompt-fight/",
+      "https://qrak.org/pl/articles/prompt-fight/",
       "https://qrak.org/articles/analysis-cycle/",
+      "https://qrak.org/pl/articles/analysis-cycle/",
       "https://qrak.org/articles/vector-memory/",
+      "https://qrak.org/pl/articles/vector-memory/",
       "https://qrak.org/articles/executor-separation/",
+      "https://qrak.org/pl/articles/executor-separation/",
       "https://qrak.org/articles/measurement/",
+      "https://qrak.org/pl/articles/measurement/",
       "https://qrak.org/articles/offline-replay/",
+      "https://qrak.org/pl/articles/offline-replay/",
       "https://qrak.org/about/",
+      "https://qrak.org/pl/about/",
       "https://qrak.org/contact/",
+      "https://qrak.org/pl/contact/",
       "https://qrak.org/disclaimer/",
-      "https://qrak.org/privacy-policy/"
+      "https://qrak.org/pl/disclaimer/",
+      "https://qrak.org/privacy-policy/",
+      "https://qrak.org/pl/privacy-policy/"
     ],
     "machine_readable": {
       "llms_txt": "https://qrak.org/llms.txt",
@@ -46,7 +62,7 @@
     "type": "open-source LLM trading agent",
     "licence_repo": "https://github.com/qrak/LLM_trader",
     "started": "2025-12-21",
-    "commits": 689,
+    "commits": 693,
     "runtime": "Python 3.13",
     "live_dashboard": "https://semanticsignal.qrak.org",
     "capabilities": [
@@ -54,8 +70,9 @@
       "raw OHLCV in the prompt: the last 183 closed candles of the analysis frame and of the daily frame plus 104 weekly candles as CSV; an 8-cycle reading test scored 47% of fields without them and 92% with them (0/8 -> 8/8 on the 180-day high), which measures whether the model can answer from data it is given rather than whether the tables improve a decision (a 13-cycle ablation found no change beyond noise)",
       "swing structure as text: higher highs/lows, lower highs/lows, break of structure, double top/bottom; candlestick patterns were measured on 8,108 BTC 4h candles and none survived a Bonferroni-corrected forward-return test, so none are in the prompt",
       "vector memory: closed trades embedded with BAAI/bge-base-en-v1.5 (768 dimensions) into ChromaDB; before each decision the prompt gets the 3 nearest past trades, a win rate and average P&L over every comparable trade (at least a 50% condition match, up to 200 candidates), the 3 highest-ranked learned rules, up to 5 recent post-mortems, and the calibration, direction-bias, risk-profile, per-regime and blocked-entry summaries",
-      "reflection engine: writes natural-language trading rules from past results, tagged anti_pattern / corrective / best practice; a losing direction-and-regime pattern needs at least 5 losses, a loss rate of 60% or more and a significant one-sided exact binomial test (alpha 0.05) against the closed-trade baseline before it is tagged anti_pattern, weaker evidence yields a corrective rule, and every rule states its sample size and that baseline",
+      "reflection engine: writes natural-language trading rules from past results, tagged anti_pattern / corrective / best practice; a losing direction-and-regime pattern needs at least 5 losses, a loss rate of 60% or more and a significant one-sided exact binomial test (alpha 0.05) against the closed-trade baseline before it is tagged anti_pattern, weaker evidence yields a corrective rule, and every rule states its sample size and that baseline. Since 2026-12-15 a best-practice rule also needs at least 5 wins, 3 occurrences, a 60% win rate and a one-sided binomial upper tail above the closed-trade WIN/LOSS baseline with Holm-Bonferroni correction across that reflection's candidates (alpha 0.05; baseline at least 10 closed trades); rules that fail the evidence gate or conflict with their declared regime/ADX scope are withheld from the prompt, and Brain recall reports served, evidence-withheld and scope-suppressed counts",
       "expected-value framework in the prompt: fees, the position cap and expectancy read from the bot's own closed trades go into every prompt; the deterministic checks are the symbol whitelist and the position-size cap, and the entry R/R floor is learned from expectancy (min_rr_entry = 0.0)",
+      "EV outcome report (2026-12-15): read-only scripts/ev_outcome_report.py resolves recorded LONG/SHORT expected-value scenarios at 24h, 3d and 7d from public Binance klines or a frozen candle snapshot; it makes no model call and writes no database, counts a bar touching both levels as stop-loss, excludes unresolved scenarios from mean p_win, TP rate and Brier score, and reports calibration diagnostics rather than account P&L",
       "separate executor service: CCXT order placement, leverage and exchange-side stops behind a seven-check safety guard, with a JSONL verdict journal",
       "free news and sentiment: RSS (CoinDesk, CoinTelegraph, Decrypt, CryptoSlate), Reddit Atom feeds, CoinGecko, DeFiLlama, Alternative.me Fear & Greed",
       "layered agent documentation: a root AGENTS.md plus a per-package AGENTS.md file, so a model reads only the area it touches"
@@ -63,7 +80,7 @@
     "stack": [
       "Python 3.13",
       "FastAPI",
-      "NumPy + Numba (67 compiled indicator functions in src/indicators/)",
+      "NumPy + Numba (65 compiled indicator functions in src/indicators/)",
       "ChromaDB + sentence-transformers (BAAI/bge-base-en-v1.5)",
       "CCXT",
       "SQLite",
@@ -96,13 +113,13 @@
     "provider_policy": "exactly one provider serves every request; there is no fallback chain and no second model, transient errors are retried up to five times, and an authentication error is never retried",
     "provider_note": "the frozen paper ledger (2026-09-20 to 2026-12-06) was billed across four providers: Google $3.88, DeepSeek $3.05, OpenCode Go $0.78 and Command Code $0.55",
     "tests": {
-      "collected": 3539,
-      "passing": 3539,
+      "collected": 3601,
+      "passing": 3601,
       "skipped": 0,
       "failing": 0,
       "command": "python -m pytest tests -q",
-      "measured": "2026-12-10",
-      "duration_seconds": 44,
+      "measured": "2026-12-15",
+      "duration_seconds": 34,
       "failure_note": "none"
     },
     "status": {

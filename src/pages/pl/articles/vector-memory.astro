@@ -1,0 +1,77 @@
+---
+import ArticleLayout from '../../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="Pamięć transakcji: co się zapisuje i co się odzyskuje — Semantic Signal"
+	description="Jak zamknięte transakcje stają się wektorami o 768 wymiarach w ChromaDB, co zapytanie odzyskuje przed każdą decyzją i czym wskaźnik zaskoczenia oddziela wyniki zrozumiałe od szczęśliwych."
+	meta="Artykuł · pierwsza publikacja sierpień 2026 · aktualizacja listopad 2026"
+>
+	<span slot="title">Pamięć transakcji: co się zapisuje i co się odzyskuje</span>
+	<p slot="subtitle" class="subtitle">Model językowy bez historii powtarza własne błędy z nową pewnością siebie. Ten artykuł opisuje przechowywanie, reguły odzyskiwania i miejsca, w których projekt jest wciąż cienki.</p>
+
+	<section class="section">
+		<h2>Dlaczego w ogóle jest pamięć</h2>
+		<p>Pierwsza wersja silnika (grudzień 2025) była bezstanowym potokiem zapytań: każdy cykl liczył wskaźniki, formatował je i pytał model o decyzję. Pozycja otwarta w jednym cyklu była nieznana następnemu, bo nic nie zapisywało, dlaczego została otwarta. Pierwszą poprawką był lokalny plik stanu JSON; był kruchy i tracił dane, gdy proces zatrzymał się w połowie zapisu.</p>
+		<p>Stan naprawił ciągłość, ale nie uczenie. Teraz zajmują się tym dwa pliki: SQLite (<code>trade_history.db</code>) jest zapisem tego, co się stało, a ChromaDB tym, czego da się szukać po podobieństwie. Reszta artykułu dotyczy tego drugiego.</p>
+	</section>
+
+	<section class="section">
+		<h2>Co jest przechowywane</h2>
+		<p>Doświadczenia zamkniętych transakcji są osadzane lokalnie przez <code>BAAI/bge-base-en-v1.5</code> — <strong>768 wymiarów</strong>, bez wywołania API embeddingów, bez wysyłania danych o transakcjach z maszyny. Trzy kolekcje ChromaDB trzymają pamięć:</p>
+		<ul>
+			<li><code>trading_experiences</code> — zamknięte transakcje: kontekst rynku, decyzja, wynik i P&amp;L;</li>
+			<li><code>semantic_rules</code> — reguły zapisane przez przebieg refleksji z wyników, zwykłym językiem;</li>
+			<li><code>system_constraints_rejections</code> — sygnały, które zostały odrzucone, wraz z powodem.</li>
+		</ul>
+		<p>Statystyki pewności nie są czwartą kolekcją. Liczy się je na żądanie z tych samych embeddingów (<code>compute_confidence_stats</code>, <code>src/trading/vector_memory_analytics.py</code>), więc istnieje jedno źródło prawdy dla pytania „jak idzie?” i nie może się ono różnić od zapisanych transakcji.</p>
+	</section>
+
+	<section class="section">
+		<h2>Co się odzyskuje przed decyzją</h2>
+		<p>Mózg składa ograniczony kontekst dla każdego cyklu (<code>src/trading/brain_context.py</code>):</p>
+		<ul>
+			<li><strong>3 najbardziej podobne wcześniejsze transakcje</strong> — pobierane z nadmiarem, potem przeliczane 70 % podobieństwa / 30 % świeżości, każda z rozbiciem dopasowania;</li>
+			<li><strong>odsetek wygranych i średni P&amp;L po wszystkich porównywalnych transakcjach</strong> — zgodność co najmniej 50 % warunków, do 200 kandydatów;</li>
+			<li><strong>3 wyuczone reguły</strong>, które pasują do bieżącego reżimu (trend, ADX, etykieta zmienności);</li>
+			<li><strong>do 5 najnowszych post-mortem</strong> napisanych przez model po zamkniętych transakcjach.</li>
+		</ul>
+		<p>Te bloki nie stanowią całego kontekstu dołączanego do zapytania: wchodzą z nimi podsumowania kalibracji i stronniczości kierunku, aktywny profil ryzyka, blok wyników dla reżimu i do pięciu najnowszych zablokowanych wpisów. Nic nie rośnie z wielkością magazynu, a budżet zapytania po cichu usuwa całe sekcje o niższym priorytecie, gdy kontekst miałby się przepełnić (<code>[prompt_budget]</code>). Gdy próba jest zbyt cienka, zapytanie mówi to wersalikami: <em>"⚠️ LIMITED DATA: treat these as ANECDOTES, not as an established pattern"</em>. Przy rejestrze wciąż w niskich dziesiątkach zamkniętych transakcji większość odzyskań jest w tym stanie i nieuczciwe byłoby przedstawiać je inaczej.</p>
+	</section>
+
+	<section class="section">
+		<h2>Wskaźnik zaskoczenia</h2>
+		<p>Nie każdy wynik jest równie informacyjny. Transakcja, która wygrała dzięki przypadkowemu nagłówkowi, uczy złej lekcji o układzie. Każda zamknięta transakcja dostaje więc ocenę zaskoczenia:</p>
+		<div class="formula-box">
+			Wskaźnik zaskoczenia = |Zrealizowany − Oczekiwany| / max(|Oczekiwany|, 0,01)
+		</div>
+		<p><code>Oczekiwany</code> to ruch do take-profit dla tej pozycji, a nie prognoza ceny wyjścia. Podłoga <code>max(…, 0.01)</code> chroni przed zamianą prawie zerowego celu w dzielenie przez zero. Wskaźnik blisko zera znaczy, że transakcja zrobiła to, co mówiła teza; wysoki wskaźnik znaczy, że nie — a to może być tak samo szczęśliwa wygrana jak pechowa strata. Średnia grupy powyżej <strong>1,5</strong> daje regule zapisanej przez przebieg refleksji adnotację <code>⚠️ high surprise</code>, żeby model zdyskontował lekcję. Kod: <code>src/trading/brain_experience.py</code>, <code>src/trading/brain_reflection.py</code>.</p>
+	</section>
+
+	<section class="section">
+		<h2>Reguły, nie tylko przykłady</h2>
+		<p>Refleksja uruchamia się co N zamkniętych transakcji, gdzie N zależy od interwału: <strong>5</strong> na wykresie 4-godzinnym, 3 na dziennym, 7 na śróddniowym i 10 na scalping (<code>src/trading/brain.py</code>). Reguły strat są grupowane tylko według kierunku i reżimu; powód wyjścia i profil wykonania zostają etykietami, nigdy grupą, bo grupa zdefiniowana przez wyjście wybiera transakcje według wyniku, który reguła potem twierdzi, że wyjaśnia. Grupa potrzebuje co najmniej pięciu strat <em>i</em> wskaźnika strat 60 % lub więcej, a tylko jednostronny dokładny test dwumianowy (<code>α = 0.05</code>, z bazą co najmniej dziesięciu zamkniętych transakcji) oznacza ją jako <code>anti_pattern</code> (<code>[⚠️ AVOID]</code>); inaczej zostaje zapisana jako <code>corrective</code> albo odrzucona, gdy wcale nie wypada gorzej niż zwykle. Reguły dobrych praktyk potrzebują pięciu wygranych, trzech na tej samej formacji i 60 % skuteczności, a od 15 grudnia także istotnie lepszej skuteczności niż wszystkie zamknięte transakcje (jednostronny test dwumianowy z poprawką Holma–Bonferroniego na poziomie <code>α = 0.05</code>, baza co najmniej 10 transakcji). Reguły, które nie mają dowodów albo dotyczą innego reżimu lub koszyka ADX niż bieżący stan, nie trafiają do zapytania; panel pokazuje, które zostały wstrzymane. Każda reguła drukuje wielkość swojej próby i bazę, do której była porównana, więc cienka próba jest widoczna tam, gdzie czyta model (<code>src/trading/brain_reflection.py</code>, <code>src/trading/brain_patterns.py</code>).</p>
+		<p>Reguły nie są usuwane z wiekiem; wygasają. Świeżość to wykładnicza ocena z okresem połowicznego rozpadu <code>round(timeframe_minutes / 17)</code> dni, przycięta do 30 — około <strong>14 dni</strong> na wykresie 4-godzinnym — a po czterech okresach połowicznego rozpadu reguła dostaje etykietę <code>legacy</code> i dalej traci punkty, ale żadna ścieżka kodu jej nie wygasa. Oprócz wieku odzyskiwanie ocenia każdą regułę według dowodów (wielkość próby, walidacje) i odejmuje karę za sprzeczność, więc reguła, która wciąż się myli, spada szybciej, niż się starzeje (<code>src/trading/vector_memory_rules.py</code>). Reguła jest wycofywana jawnie, przez <code>deactivate_semantic_rule()</code>, która ustawia <code>active: false</code>, zachowuje tekst i zapisuje powód. Pierwszą tak wycofaną regułą była <code>anti_pattern</code>, której grupa była kluczowana powodem wyjścia: czytało się „LONG in BULLISH, 0 wygranych, 0 % skuteczności”, podczas gdy ta sama historia miała take-profit +4,07 %, bo żadna wygrana transakcja nie mogła przejść filtra. Ostateczną kolejność ustala składanie zapytania (<code>src/trading/brain_context.py</code>), który oznacza wzorce do unikania <code>[⚠️ AVOID]</code> i korekty <code>[⚡ IMPROVE]</code>.</p>
+		<p>Wyuczone progi są ograniczone: mózg może podnieść podłogę R/R wejścia, nigdy nie może zejść poniżej skonfigurowanego <code>min_rr_entry</code> (<code>src/trading/rr_policy.py</code>). Model, który sam pisze sobie reguły, nie powinien móc przekonać siebie do gorszego ryzyka.</p>
+	</section>
+
+	<section class="section">
+		<h2>Czego to nie dowodzi</h2>
+		<ul>
+			<li><strong>Próba jest mała.</strong> Okno rejestru ma kilkanaście zamkniętych transakcji — <a href="/pl/results/">strona wyników</a> je liczy — więc odzyskiwanie bliższe jest szukaniu anegdot niż track recordowi, i zapytanie tak je oznacza.</li>
+			<li><strong>Podobieństwo to nie równoważność.</strong> Dwa układy bliskie w przestrzeni embeddingów są bliskie w tekście użytym do ich opisania; to nie czyni ich tą samą sytuacją rynkową.</li>
+			<li><strong>Reguły są radą, nie kodem.</strong> Model może przeczytać wyuczoną regułę i ją zignorować. Tylko strażnicy i polityka R/R są egzekwowani.</li>
+			<li><strong>Brak kontrolowanego porównania.</strong> Nie ma tu eksperymentu pokazującego, że pamięć poprawia wyniki; pamięć istnieje, bo wersja bezstanowa nie potrafiła wyjaśnić własnych decyzji.</li>
+		</ul>
+	</section>
+
+	<div class="cta-box">
+		<p>Panel odsłania pamięciową stronę każdej decyzji: które transakcje zostały przywołane, które reguły pasowały, które sygnały zostały odrzucone.</p>
+		<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener" class="btn btn-primary">Panel na żywo ↗</a>
+		<a href="/pl/articles/executor-separation/" class="btn btn-secondary">Dalej: wykonywanie zleceń →</a>
+	</div>
+
+	<div class="disclaimer-box">
+		<strong>Uwaga o ryzyku:</strong> To eksperymentalny otwartoźródłowy projekt, a nie porada finansowa. Domyślnie handluje symulowanym kapitałem; wyniki nie są wynikami handlu na żywo. Handel kryptowalutami wiąże się z dużym ryzykiem. Zobacz <a href="/pl/disclaimer/">pełne zastrzeżenie ryzyka</a>.
+	</div>
+</ArticleLayout>

@@ -1,0 +1,374 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import claims from '../../data/claims.json';
+import ledger from '../../data/ledger.json';
+import {
+	exitReasonLabel,
+	formatDateRange,
+	formatDayMonth,
+	formatInt,
+	signedPct,
+	sideLabel,
+} from '../../i18n.mjs';
+
+const TESTS_TOTAL = formatInt(claims.tests.collected, 'pl');
+const SUITE_SECONDS = claims.tests.suite_seconds;
+const windowLabel = formatDateRange(ledger.window_start, ledger.window_end, 'pl');
+const signed = (value: number) => signedPct(value, 'pl');
+const cadenceLabel = ledger.timeframe === '4h' ? 'Co cztery godziny' : `Co ${ledger.timeframe}`;
+
+const trades = [...ledger.trades].filter((trade) => trade.pnl_pct !== null);
+const best = trades.reduce((a, b) => (b.pnl_pct > a.pnl_pct ? b : a));
+const worst = trades.reduce((a, b) => (b.pnl_pct < a.pnl_pct ? b : a));
+const tradeDate = (iso: string) => formatDayMonth(iso, 'pl');
+const tradeSide = (side: string) => sideLabel(side, 'pl');
+const exitLabel = (reason: string) => exitReasonLabel(reason, 'pl');
+---
+
+<Layout
+	title="Semantic Signal — bot handlujący bitcoinem, który pokazuje, jak pracuje | qrak.org"
+	description="Otwartoźródłowy bot handlowy czyta rynek jako liczby, pamięta, jak kończyły się podobne transakcje, i co świecę pyta model językowy o jedną decyzję. Wyłącznie handel symulowany."
+>
+	<section class="intro">
+		<h1>Zbudowałem bota handlującego bitcoinem, który pokazuje, jak pracuje.</h1>
+		<p class="lead">
+			{cadenceLabel} bot patrzy na ceny bitcoina, wiadomości i wcześniejsze transakcje. Model językowy proponuje, co zrobić dalej.
+			Python sprawdza liczby. Wszystkie pieniądze są symulowane.
+		</p>
+	</section>
+
+	<section class="score" aria-label="Wynik symulowanego handlu">
+		<div>
+			<p class="figure">{signed(ledger.return_pct)}</p>
+			<p class="figure-label">wynik bota w ciągu {ledger.window_days} dni</p>
+		</div>
+		<div>
+			<p class="figure muted">{signed(ledger.benchmark_pct)}</p>
+			<p class="figure-label">Bitcoin w tym samym oknie</p>
+		</div>
+		<div>
+			<p class="figure">{ledger.counted_trades}</p>
+			<p class="figure-label">policzone transakcje symulowane</p>
+		</div>
+		<p class="score-note">
+			{windowLabel} · BTC/USDC · {formatInt(ledger.capital_usdc, 'pl')} USDC symulowanego kapitału · {formatInt(ledger.cycles, 'pl')} analizy.
+		</p>
+		<p class="score-caveat">
+			<strong>{ledger.counted_trades} transakcji to za mało, żeby pokazać przewagę.</strong> Rejestr pomija też większość opłat transakcyjnych.
+		</p>
+		<p class="links">
+			<a href="/pl/results/">Zobacz wyniki i wyłączenia</a>
+			<a href="https://semanticsignal.qrak.org" target="_blank" rel="noopener">Obejrzyj następny cykl <span aria-hidden="true">↗</span></a>
+		</p>
+	</section>
+
+	<section class="section">
+		<h2>Jak to działa</h2>
+
+		<h3>Co dostaje model: tekst, nie obrazki</h3>
+		<p>
+			Każde zapytanie niesie zestaw wskaźników, surowe świece w bloku CSV, strukturę ruchów i garść
+			nagłówków wiadomości. Wykres jest rysowany dla ludzi w panelu i na Discordzie, ale model nigdy go
+			nie widzi: eksperyment z 22 listopada 2026 powtórzył szesnaście zapisanych zapytań z obrazkiem i bez
+			niego, a obrazek zmieniał sygnał nie częściej niż dwukrotne wysłanie tego samego zapytania.
+		</p>
+
+		<h3>Co pamięta: zamknięte transakcje uszeregowane według podobieństwa</h3>
+		<p>
+			Każda zamknięta transakcja trafia lokalnie jako embedding do ChromaDB. Przed decyzją bot wyciąga trzy
+			najbardziej podobne wcześniejsze transakcje, odsetek wygranych wśród wszystkich transakcji, które
+			spełniły co najmniej połowę tych samych warunków, trzy wyuczone reguły i kilka najnowszych lekcji.
+			Szczęśliwy wynik dostaje adnotację, a nie awansuje na regułę.
+		</p>
+
+		<h3>Czego model nie decyduje</h3>
+		<p>
+			Kiedyś prosiłem model także o obliczenia. Teraz dostaję cenę wejścia, stop, cel i prawdopodobieństwo
+			wygranej. Python wylicza próg opłacalności i oczekiwany zwrot po kosztach. Sprawdza też parę
+			handlową, wielkość pozycji i poziomy cen.
+		</p>
+
+		<h3>Gdzie to testuję</h3>
+		<p>
+			Zamieniłem zapasowe Xiaomi 11T Pro w serwer z Linuksem. Testuję na nim drugą kopię LLM_trader,
+			z Debianem wewnątrz Termuksa na Androidzie. Telefon wykonuje analizę rynku i pyta model językowy
+			przez API. <a href="/pl/story/#android">Co działa na telefonie?</a>
+		</p>
+	</section>
+
+	<section class="section two-trades">
+		<h2>Najlepsza i najgorsza transakcja</h2>
+		<table>
+			<thead>
+				<tr><th scope="col">Zamknięta</th><th scope="col">Kierunek</th><th scope="col">Wynik</th><th scope="col">Wyjście</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>{tradeDate(best.when)}</td>
+					<td>{tradeSide(best.direction)}</td>
+					<td class="up">{signed(best.pnl_pct)}</td>
+					<td>{exitLabel(best.reason)}</td>
+				</tr>
+				<tr>
+					<td>{tradeDate(worst.when)}</td>
+					<td>{tradeSide(worst.direction)}</td>
+					<td class="down">{signed(worst.pnl_pct)}</td>
+					<td>{exitLabel(worst.reason)}</td>
+				</tr>
+			</tbody>
+		</table>
+		<p class="note">
+			Te procenty dotyczą pojedynczej transakcji, a nie zwrotu z całego konta.{' '}
+			<a href="/pl/results/#trade-notes">Uwagi o transakcjach</a> pokazują, które wyjścia bot zapisał, a które wyłączył.
+		</p>
+	</section>
+
+	<section class="section">
+		<h2>Czytaj dalej</h2>
+		<ul class="reading">
+			<li>
+				<a href="/pl/articles/analysis-cycle/">Jeden cykl analizy, krok po kroku</a> — co wchodzi do zapytania, co model odsyła i które kontrole działają poza nim.
+			</li>
+			<li>
+				<a href="/pl/articles/vector-memory/">Jak bot pamięta</a> — embeddingi, dopasowanie warunków i dlaczego kilkanaście zamkniętych transakcji to wciąż anegdoty.
+			</li>
+			<li>
+				<a href="/pl/articles/executor-separation/">Dlaczego wykonawca to osobna usługa</a> — składanie zleceń, weryfikacja i część, która wciąż nie jest udowodniona.
+			</li>
+			<li>
+				<a href="/pl/story/">Historia rozwoju</a> — rok wieczornych commitów, w tym tych, które nie zadziałały.
+			</li>
+		</ul>
+	</section>
+
+	<section class="section sources">
+		<h2>Skąd pochodzą te liczby</h2>
+		<p>
+			Liczby na tej stronie są renderowane z repozytorium, a nie wpisane ręcznie. Papierowy rejestr jest
+			zamrożony na jednym commicie i można go wydrukować ponownie:
+		</p>
+		<pre><code>python scripts/results_report.py --data-dir results/{ledger.snapshot_at}</code></pre>
+		<p class="note">
+			Te same fakty bez prozy: <a href="/project.json">project.json</a> i{' '}
+			<a href="/pl/llms.txt">llms.txt</a>. Repozytorium ma {TESTS_TOTAL} zebranych testów (około {SUITE_SECONDS} s),
+			z czystymi wynikami ruff i pyright.
+		</p>
+	</section>
+
+	<section class="disclaimer">
+		<p>
+			<strong>To nie jest porada finansowa.</strong> To eksperymentalne oprogramowanie na papierowym koncie. Przez
+			fragmenty swojego istnienia traciło pieniądze, próba jest za mała, żeby czytać ją jako track record,
+			a opłaty transakcyjne w większości nie zostały ujęte. <a href="/pl/disclaimer/">Pełne zastrzeżenie</a>.
+		</p>
+	</section>
+</Layout>
+
+<style>
+	.intro {
+		max-width: 860px;
+		margin: 3.25rem auto 0;
+		padding: 0 1.5rem;
+	}
+
+	h1 {
+		font-size: clamp(2rem, 5.2vw, 3.1rem);
+		font-weight: 600;
+		line-height: 1.15;
+		letter-spacing: -0.025em;
+		max-width: 30ch;
+		margin-bottom: 1.1rem;
+	}
+
+	.lead {
+		font-size: 1.15rem;
+		line-height: 1.6;
+		color: var(--text-muted);
+		max-width: 62ch;
+		margin: 0;
+	}
+
+	.score {
+		max-width: 860px;
+		margin: 3rem auto 0;
+		padding: 1.75rem 1.5rem 1.5rem;
+		border-top: 1px solid var(--border-color);
+		border-bottom: 1px solid var(--border-color);
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.5rem 2rem;
+	}
+
+	.figure {
+		margin: 0;
+		font-size: clamp(1.9rem, 5vw, 2.65rem);
+		font-weight: 600;
+		line-height: 1.05;
+		letter-spacing: -0.03em;
+		font-variant-numeric: tabular-nums;
+		color: var(--accent-emerald);
+	}
+
+	.figure.muted {
+		color: var(--text-muted);
+	}
+
+	.figure-label {
+		margin: 0.45rem 0 0;
+		font-size: 0.86rem;
+		line-height: 1.4;
+		color: var(--text-dim);
+	}
+
+	.score-note {
+		grid-column: 1 / -1;
+		margin: 0 0 0.4rem;
+		padding-top: 1.4rem;
+		border-top: 1px solid var(--border-color);
+		font-size: 0.88rem;
+		color: var(--text-dim);
+		max-width: 68ch;
+	}
+
+	.score-caveat {
+		grid-column: 1 / -1;
+		margin: 0;
+		font-size: 0.98rem;
+		color: var(--text-muted);
+		max-width: 68ch;
+	}
+
+	.score-caveat strong {
+		color: var(--text-main);
+		font-weight: 600;
+	}
+
+	.links {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.75rem;
+		margin: 0;
+		font-size: 0.98rem;
+	}
+
+	.section {
+		max-width: 860px;
+		margin: 3.5rem auto 0;
+		padding: 0 1.5rem;
+	}
+
+	h2 {
+		font-size: 1.35rem;
+		font-weight: 600;
+		margin-bottom: 1rem;
+	}
+
+	h3 {
+		font-size: 1.02rem;
+		font-weight: 600;
+		margin: 1.9rem 0 0.5rem;
+	}
+
+	h3:first-of-type {
+		margin-top: 0;
+	}
+
+	p {
+		margin: 0 0 1rem;
+		color: #d5d9df;
+		max-width: 66ch;
+	}
+
+	.two-trades table {
+		font-size: 0.95rem;
+		margin-bottom: 0.9rem;
+	}
+
+	.two-trades th,
+	.two-trades td {
+		padding: 0.5rem 0.6rem;
+	}
+
+	.two-trades td:first-child,
+	.two-trades td:nth-child(2) {
+		color: var(--text-muted);
+	}
+
+	.up {
+		color: var(--accent-emerald);
+	}
+
+	.down {
+		color: var(--accent-danger);
+	}
+
+	.note {
+		font-size: 0.92rem;
+		color: var(--text-dim);
+	}
+
+	.reading {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.reading li {
+		padding: 0.85rem 0;
+		border-bottom: 1px solid var(--border-color);
+		color: var(--text-muted);
+		font-size: 0.97rem;
+	}
+
+	.reading li:last-child {
+		border-bottom: 0;
+	}
+
+	.reading a {
+		color: var(--text-main);
+		text-decoration-color: var(--border-strong);
+	}
+
+	.reading a:hover {
+		color: var(--link);
+	}
+
+	.sources pre {
+		margin: 1rem 0 1.1rem;
+	}
+
+	.disclaimer {
+		max-width: 860px;
+		margin: 3rem auto 0;
+		padding: 0 1.5rem;
+	}
+
+	.disclaimer p {
+		border-left: 2px solid var(--accent-warn);
+		padding: 0.2rem 0 0.2rem 1rem;
+		font-size: 0.93rem;
+		color: var(--text-muted);
+	}
+
+	.disclaimer strong {
+		color: var(--accent-warn);
+	}
+
+	@media (max-width: 720px) {
+		.intro {
+			margin-top: 2rem;
+		}
+
+		.score {
+			grid-template-columns: 1fr;
+			gap: 1.1rem;
+			padding-inline: 1.15rem;
+		}
+
+		.section,
+		.disclaimer {
+			padding: 0 1.15rem;
+		}
+	}
+</style>

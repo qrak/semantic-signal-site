@@ -1,40 +1,24 @@
 /**
- * Build llms-full.txt from the generated site.
+ * Build llms-full.txt for both languages from the generated site.
  *
  * Why: LLM tools and crawlers get a single plain-text document containing every
- * page, instead of having to strip markup from ten HTML files. It is generated
+ * page, instead of having to strip markup from HTML files. It is generated
  * from `dist/` during the build so it can never drift from what is deployed.
  *
  * Usage: node scripts/build-llms-full.mjs   (wired into `npm run build`)
  */
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PAGES, pageUrl } from '../src/data/site-pages.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
 
-/** Page order and titles for the document. */
-const ORDER = [
-	['index.html', 'https://qrak.org/', 'Home'],
-	['results/index.html', 'https://qrak.org/results/', 'Results — the paper-trading ledger'],
-	['story/index.html', 'https://qrak.org/story/', 'The full development story & technology'],
-	['articles/index.html', 'https://qrak.org/articles/', 'Articles'],
-	['articles/analysis-cycle/index.html', 'https://qrak.org/articles/analysis-cycle/', 'One analysis cycle, step by step'],
-	['articles/vector-memory/index.html', 'https://qrak.org/articles/vector-memory/', 'Vector memory'],
-	['articles/executor-separation/index.html', 'https://qrak.org/articles/executor-separation/', 'From paper to a live executor'],
-	['articles/measurement/index.html', 'https://qrak.org/articles/measurement/', 'Where the numbers come from'],
-	['articles/offline-replay/index.html', 'https://qrak.org/articles/offline-replay/', 'Replaying historical setups'],
-	['about/index.html', 'https://qrak.org/about/', 'About the developer'],
-	['contact/index.html', 'https://qrak.org/contact/', 'Contact'],
-	['disclaimer/index.html', 'https://qrak.org/disclaimer/', 'Risk disclaimer'],
-	['privacy-policy/index.html', 'https://qrak.org/privacy-policy/', 'Privacy policy'],
-];
-
 const ENTITIES = {
 	'&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'",
-	'&nbsp;': ' ', '&mdash;': '—', '&ndash;': '–', '&hellip;': '…',
-	'&times;': '×', '&minus;': '−', '&middle;': '·', '&#8203;': '',
+	'&nbsp;': '\u00a0', '&mdash;': '—', '&ndash;': '–', '&hellip;': '…',
+	'&times;': '×', '&minus;': '−', '&middot;': '·', '&middot': '·', '&#8203;': '',
 };
 
 function textOf(html) {
@@ -62,20 +46,33 @@ function contentOf(file) {
 	return textOf(body);
 }
 
-const missing = [];
-const parts = [];
-for (const [file, url, title] of ORDER) {
-	const path = join(dist, file);
-	try {
-		statSync(path);
-	} catch {
-		missing.push(file);
-		continue;
+function build(lang) {
+	const out = lang === 'pl' ? join(dist, 'pl', 'llms-full.txt') : join(dist, 'llms-full.txt');
+	const missing = [];
+	const parts = [];
+	for (const page of PAGES) {
+		const file = join(dist, lang === 'pl' ? 'pl' : '', page.path, 'index.html');
+		if (!existsSync(file)) {
+			missing.push(file);
+			continue;
+		}
+		const url = pageUrl(lang, page.path);
+		parts.push(`\n\n${'='.repeat(78)}\n## ${page[lang].full}\nURL: ${url}\n${'='.repeat(78)}\n\n${contentOf(file)}\n`);
 	}
-	parts.push(`\n\n${'='.repeat(78)}\n## ${title}\nURL: ${url}\n${'='.repeat(78)}\n\n${contentOf(path)}\n`);
-}
+	const header = lang === 'pl'
+		? `# Semantic Signal (qrak.org) — pełny tekst strony po polsku
 
-const header = `# Semantic Signal (qrak.org) — full site text
+Źródło: https://qrak.org/pl/ | Wygenerowano ze zbudowanej wersji; każda strona
+serwisu po polsku jako zwykły tekst, dla narzędzi LLM i indeksujących botów.
+
+Karta faktów w JSON: https://qrak.org/project.json
+Krótki indeks: https://qrak.org/pl/llms.txt
+Kod źródłowy: https://github.com/qrak/LLM_trader
+
+Status przy każdej stronie: wyłącznie handel symulowany (kapitał symulowany), wykonawca
+w sieci testowej giełdy, rentowność nieudowodniona, a tekst nie jest poradą finansową.
+`
+		: `# Semantic Signal (qrak.org) — full site text
 
 Source: https://qrak.org | Generated from the deployed build; every page of the
 site as plain text, for LLM tools and crawlers.
@@ -87,12 +84,16 @@ Source code: https://github.com/qrak/LLM_trader
 Status carried with every page: paper trading only (simulated capital), executor
 on an exchange testnet, profitability unproven, not financial advice.
 `;
-
-writeFileSync(join(dist, 'llms-full.txt'), header + parts.join(''), 'utf8');
-
-const rel = relative(root, join(dist, 'llms-full.txt')).split(sep).join('/');
-const size = statSync(join(dist, 'llms-full.txt')).size;
-console.log(`[llms-full] ${rel} — ${parts.length} pages, ${(size / 1024).toFixed(1)} KB`);
-if (missing.length) {
-	console.warn(`[llms-full] WARNING: pages listed but not built: ${missing.join(', ')}`);
+	mkdirSync(dirname(out), { recursive: true });
+	writeFileSync(out, header + parts.join(''), 'utf8');
+	const rel = relative(root, out).split(sep).join('/');
+	const size = statSync(out).size;
+	console.log(`[llms-full] ${rel} — ${parts.length} pages, ${(size / 1024).toFixed(1)} KB`);
+	if (missing.length) {
+		console.warn(`[llms-full] WARNING: pages listed but not built for ${lang}: ${missing.join(', ')}`);
+	}
+	return { lang, missing, parts: parts.length };
 }
+
+const results = ['en', 'pl'].map(build);
+if (results.some((r) => r.missing.length > 0)) process.exitCode = 1;

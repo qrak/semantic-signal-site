@@ -1,0 +1,112 @@
+---
+import ArticleLayout from '../../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+	title="Powtórka 55 historycznych układów: jedno porównanie — Semantic Signal"
+	description="Powtórka offline własnych nagranych cykli bota przez dwie wersje zapytania i dwie generacje modelu: co się zgadzało, co nie i co taka powtórka może, a czego nie może pokazać."
+	meta="Artykuł · publikacja październik 2026 · przebieg powtórki 2026-09-18"
+>
+	<span slot="title">Powtórka 55 historycznych układów: jedno porównanie</span>
+	<p slot="subtitle" class="subtitle">Silnik trzyma jedną linię metryk na cykl plus najnowsze zapytanie i odpowiedź. Oto, co się stało, gdy seria tych nagranych cykli została przepuszczona ponownie przez dwie wersje zapytania, zamiast być przyjęta jako historia.</p>
+
+	<section class="section">
+		<h2>Co zostało powtórzone</h2>
+		<p>Bot trzyma zapytanie i odpowiedź najnowszego cyklu oraz jedną linię metryk na cykl; powtórka pracowała na tych nagranych cyklach i ich decyzjach. Wzięła <strong>55 nagranych układów</strong> — 45 cykli, które historycznie dały wejście (BUY albo SELL), i 10, które dały CLOSE — i wysłała każdy z powrotem przez potok ze stałym zapytaniem.</p>
+		<p>Trzy warianty, wszystkie na tych samych danych powtórki:</p>
+		<ul>
+			<li><strong>K</strong> — wersja zapytania używana przed przepisaniem, na ówczesnej generacji modelu;</li>
+			<li><strong>W</strong> — bieżące zapytanie, na tej samej generacji modelu;</li>
+			<li><strong>W36</strong> — bieżące zapytanie, na poprzedniej generacji modelu.</li>
+		</ul>
+		<p>Każdy wariant dał 55 wywołań, łącznie 165, uruchomionych raz, 18 września 2026. Własnych artefaktów powtórki nie ma w publicznym repozytorium, więc tabela poniżej jest jej zapisem, a nie czymś, co można odtworzyć z kodu; nic innego na tej stronie od niej nie zależy.</p>
+	</section>
+
+	<section class="section">
+		<h2>Co zostało zmierzone</h2>
+		<p>Tylko dwie rzeczy: czy wariant <strong>wszedł</strong> na historycznym układzie wejścia i czy wybrał ten sam <strong>kierunek</strong> co historyczna decyzja. Nie oceniano wyniku transakcji, P&amp;L, poślizgu ani opłat — powtórka nie wie, co by się stało, tylko co powiedział każdy wariant.</p>
+		<table class="data">
+			<thead>
+				<tr><th>Wariant</th><th>Wejścia / 45</th><th>Ten sam kierunek</th><th>Decyzje</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>K — stare zapytanie</td><td>0 (0 %)</td><td>0</td><td>HOLD 45</td></tr>
+				<tr><td>W — bieżące zapytanie</td><td>9 (20 %)</td><td>9</td><td>HOLD 36, BUY 5, SELL 4</td></tr>
+				<tr><td>W36 — bieżące zapytanie, starszy model</td><td>15 (33 %)</td><td>15</td><td>HOLD 30, BUY 11, SELL 4</td></tr>
+			</tbody>
+		</table>
+		<p>Na 10 układach CLOSE ta sama różnica się pojawia: stare zapytanie dało CLOSE 2, UPDATE 2 i HOLD 6; bieżące zapytanie dało HOLD 10.</p>
+	</section>
+
+	<section class="section">
+		<h2>Gdzie warianty się nie zgadzają</h2>
+		<p>Porównując dwie generacje modelu pod tym samym bieżącym zapytaniem: <strong>31 z 45</strong> decyzji się zgadzało. Wśród różnic 10 to przypadki, gdy starszy model wszedł, a nowszy się wstrzymał, i 4, gdy nowszy wszedł, a starszy się wstrzymał; pozostała zgodność obejmuje 5 układów, w których oba weszły w tym samym kierunku.</p>
+		<p>Ta macierz jest najbardziej użyteczną częścią wyniku: zmiana modelu poruszyła więcej decyzji niż przepisanie zapytania, a żadnej z tych zmian nie oceniano wobec wyniku.</p>
+	</section>
+
+	<section class="section">
+		<h2>Jakość przebiegu</h2>
+		<ul>
+			<li>165 wywołań, 0 niepowodzeń, 0 wymaganych ponowień;</li>
+			<li>każda odpowiedź zakończyła się normalnie (<code>finishReason: STOP</code>), bez ucięcia;</li>
+			<li>średnie opóźnienie wywołania <strong>20,4 s</strong>.</li>
+		</ul>
+		<p>Te liczby mówią tylko, że sama powtórka zachowała się poprawnie; nic nie mówią o jakości decyzji.</p>
+	</section>
+
+	<section class="section">
+		<h2>Co ustalono</h2>
+		<p>Jeden konkretny wniosek: <strong>stare zapytanie nie weszło na żadnym z 45 historycznych układów wejścia</strong>, a bieżące weszło na 9. Cokolwiek jeszcze jest prawdą, przepisanie zmieniło zachowanie z „prawie nigdy nie działaj” na „działaj czasem”. To zmiana kalibracji, a kalibracja nie jest umiejętnością.</p>
+		<p>Uwidoczniło też różnicę między generacjami modelu i uczyniło ją mierzalną — właśnie dlatego warto w ogóle trzymać nagrane cykle: bez nich jedynym dostępnym porównaniem byłoby wspomnienie, jak bot kiedyś się zachowywał.</p>
+	</section>
+
+	<section class="section">
+		<h2>Czego to nie ustala</h2>
+		<ul>
+			<li><strong>Nie oceniano wyników.</strong> Wchodzenie częściej nie jest lepsze; jest tylko inne. Ta powtórka nie może powiedzieć, który wariant zarobiłby pieniądze.</li>
+			<li><strong>Próba jest mała i z jednego okresu.</strong> 55 układów, jeden instrument, jedna rodzina modeli językowych.</li>
+			<li><strong>Jeden przebieg na wariant.</strong> Brak powtórzeń, więc wariancja modelu między przebiegami nie jest zmierzona.</li>
+			<li><strong>Historyczne układy nie są neutralnym testem.</strong> Wybrano je, bo bot wtedy na nie zadziałał; powtórka celowo pomija cykle, w których nic nie zrobił.</li>
+			<li><strong>Skryptów powtórki nie ma w publicznym repozytorium.</strong> Liczby tutaj są przepisane z podsumowania przebiegu; metoda jest opisana powyżej, żeby można ją było powtórzyć, ale ta strona jest obecnie jedynym opublikowanym zapisem.</li>
+		</ul>
+	</section>
+
+	<div class="cta-box">
+		<p>Silnik zapisuje każde zapytanie i każdą odpowiedź, co w ogóle czyni taką kontrolę możliwą.</p>
+		<a href="https://github.com/qrak/LLM_trader" target="_blank" rel="noopener" class="btn btn-primary">Kod silnika ↗</a>
+		<a href="/pl/articles/measurement/" class="btn btn-secondary">Jak powstają liczby →</a>
+	</div>
+
+	<div class="disclaimer-box">
+		<strong>Uwaga o ryzyku:</strong> To eksperymentalny otwartoźródłowy projekt, a nie porada finansowa. Domyślnie handluje symulowanym kapitałem; wyniki nie są wynikami handlu na żywo. Handel kryptowalutami wiąże się z dużym ryzykiem. Zobacz <a href="/pl/disclaimer/">pełne zastrzeżenie ryzyka</a>.
+	</div>
+</ArticleLayout>
+
+<style>
+	.data {
+		width: 100%;
+		border-collapse: collapse;
+		margin: 1rem 0 1.5rem;
+		font-size: 0.95rem;
+	}
+
+	.data th {
+		text-align: left;
+		font-weight: 600;
+		color: var(--text-muted);
+		padding: 0.5rem 0.75rem 0.5rem 0;
+		border-bottom: 1px solid var(--border-color);
+		text-transform: none;
+	}
+
+	.data td {
+		padding: 0.5rem 0.75rem 0.5rem 0;
+		color: #d1d5db;
+		border-bottom: 1px solid var(--border-color);
+		vertical-align: top;
+	}
+
+	@media (max-width: 480px) {
+		.data th, .data td { padding-right: 0.3rem; font-size: 0.84rem; letter-spacing: normal; }
+	}
+</style>
