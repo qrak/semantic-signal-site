@@ -167,6 +167,12 @@ check('404 pages exist in both languages and switch to the other language home',
 		assert.ok(switcher.includes(`href="${alt}"`), `${file}: no counterpart link`);
 		assert.ok(!html.includes('rel="canonical"') || !html.includes('hreflang="x-default"'));
 	}
+	const root404 = read('dist/404.html');
+	const head = root404.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? '';
+	assert.ok(head.includes('location.pathname.startsWith("/pl/")'), 'root 404 must route Polish paths to /pl/404/');
+	assert.ok(head.includes('location.replace("/pl/404/")'), 'root 404 must redirect Polish paths to the Polish 404 page');
+	assert.ok(root404.includes('There is no page at this address'));
+	assert.ok(read('dist/pl/404/index.html').includes('Pod tym adresem nie ma strony'));
 });
 
 check('sitemap lists both languages with alternates', () => {
